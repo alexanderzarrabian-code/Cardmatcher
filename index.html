@@ -180,11 +180,12 @@ try{themeApply()}catch(e){}
 <details class="fold" id="fopt"><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
 <div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div></div></details>
 <p class="mu" id="asof" style="text-align:center;margin:14px 0 0;font-size:12px"></p>
-<details class="mu" id="browse" style="margin-top:14px"><summary class="bsum">💰 Find similar by price</summary>
+<details class="mu" id="browse" style="margin-top:14px"><summary class="bsum">🔎 Search by filters <span class="mu">set, rarity, type, price</span></summary>
+<p class="mu" style="margin:8px 0 0">Leave the price boxes blank to see every card, then tap ⚙ Filters on the results to narrow by set, rarity or type.</p>
 <div class="row" style="margin-top:8px"><input id="bmin" type="number" inputmode="decimal" placeholder="Min $"><input id="bmax" type="number" inputmode="decimal" placeholder="Max $"></div>
 <div class="row"><input id="bname" type="text" placeholder="Pokémon name (optional)"></div>
 <div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip on" data-bs="hi">Price ↓</button><button class="chip" data-bs="lo">Price ↑</button><label style="margin-left:6px"><input type="checkbox" id="binc"> include uncertain</label></div>
-<button class="btn" id="bgo">Show cards in this range</button></details>
+<button class="btn" id="bgo">Show cards</button></details>
 <p class="mu" id="status"></p>
 <details class="mu" id="dbgbox" style="display:none"><summary>What the scanner saw</summary><div id="dbgimg"></div><pre id="dbgtxt" style="white-space:pre-wrap;font-size:12px"></pre></details>
 <div id="out"></div>
@@ -350,7 +351,6 @@ $('#bgo').onclick=async()=>{
 function browseRun(){
   S.card=null;
   const lo=parseFloat($('#bmin').value)||0,hiRaw=parseFloat($('#bmax').value),hi=isNaN(hiRaw)?Infinity:hiRaw,inc=$('#binc').checked;
-  if(lo===0&&hi===Infinity&&!$('#bname').value.trim()){status('Enter a min and/or max price.');return}
   const words=$('#bname').value.toLowerCase().replace(/[^a-z0-9é' ]/g,' ').split(/\s+/).filter(Boolean);
   const items=[];
   for(const c of activeCards()){
@@ -361,10 +361,11 @@ function browseRun(){
   items.sort((x,y)=>B.sort==='hi'?y.a-x.a:x.a-y.a);
   B.items=items;B.shown=60;browseDraw(lo,hi)}
 function browseDraw(lo,hi,keep){
-  const rng=(hi===Infinity?'over '+money(lo):lo?money(lo)+' to '+money(hi):'up to '+money(hi));
+  const rng=(lo===0&&hi===Infinity?'at any price':hi===Infinity?'over '+money(lo):lo?money(lo)+' to '+money(hi):'up to '+money(hi));
   const L=ftFirst(fApply(B.items,B.f));
   if(!keep||!$('#bfbar')){$('#out').innerHTML='<h3 id="bh"></h3><div id="bfbar"></div><div id="bres"></div>'}
   fRender($('#bfbar'),B.f,B.items,()=>{B.shown=60;browseDraw(lo,hi,true)});
+  if(!keep&&$('#bfbar .fbar'))$('#bfbar .fbar').open=true;
   $('#bh').textContent=`${L.length}${L.length!==B.items.length?' of '+B.items.length:''} cards ${rng} (Near Mint market price)`;
   $('#bres').innerHTML=`<div class="grid">${L.slice(0,B.shown).map(x=>`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div></a>`).join('')||'<p class="mu">No cards in this range.</p>'}</div>${L.length>B.shown?'<button class="btn" id="bmore" style="margin-top:10px">Show more</button>':''}`;
   if($('#bmore'))$('#bmore').onclick=()=>{B.shown+=60;browseDraw(lo,hi,true)}}
@@ -696,15 +697,25 @@ function syncShared(){
   if(!ACC.handle)return;clearTimeout(syncT);
   syncT=setTimeout(async()=>{
     for(const b of BD.binders.slice()){
-      if(b.vis!=='friends'&&b.vis!=='public')continue;
+      const vis=b.vis||'private';
       const payload={id:b.id,name:b.name,cols:b.cols,rows:b.rows,pages:b.pages.map(p=>p.map(r=>r?Object.assign({i:r.i,k:r.k},r.w?{w:1}:{}):null))};
-      const sig=b.vis+JSON.stringify(payload);if(SYNCED[b.id]===sig)continue;
-      try{await api('sync',{binder:payload,vis:b.vis});SYNCED[b.id]=sig}catch(e){toast("Couldn't update your shared binder: "+e.message);break}}},1200)}
+      const sig=vis+JSON.stringify(payload);if(SYNCED[b.id]===sig)continue;
+      try{await api('sync',{binder:payload,vis});SYNCED[b.id]=sig}catch(e){if(vis!=='private')toast("Couldn't update your shared binder: "+e.message);break}}},1200)}
 
 // ================= Binders (saved in this phone's browser) =================
 const BK='bb_binders_v1';
 const BD={binders:[],cur:null,page:0,sel:null,hist:{},wish:false};
 function bLoad(){try{const j=JSON.parse(localStorage.getItem(BK)||'null');if(j&&Array.isArray(j.binders)){BD.binders=j.binders;BD.hist=(j.hist&&typeof j.hist==='object')?j.hist:{};BD.cur=j.cur||(j.binders[0]&&j.binders[0].id)||null}}catch(e){}}
+async function restoreDlg(){
+  if(!ACC.handle){loginDlg(()=>setTimeout(restoreDlg,300));return}
+  modal('<h3>Looking for your binders…</h3>');
+  let r;try{r=await api('my_binders',{})}catch(e){modal(`<h3>Couldn't check</h3><p class="mu">${esc(e.message)}</p><button class="btn" id="no">Close</button>`);$('#no').onclick=()=>closeModal();return}
+  const have=new Set(BD.binders.map(b=>b.id)),L=(r.binders||[]).filter(b=>!have.has(b.id));
+  if(!L.length){modal(`<h3>Nothing to restore</h3><p class="mu">${(r.binders||[]).length?'Everything saved in your account is already on this phone.':'Your account has no saved binders yet. Binders are backed up automatically from now on while you are signed in.'}</p><button class="btn" id="no">OK</button>`);$('#no').onclick=()=>closeModal();return}
+  modal(`<h3>Restore ${L.length} binder${L.length===1?'':'s'}?</h3>${L.map(b=>`<div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${esc(b.name)}</b><span class="mu">${b.cnt||0} cards · ${b.vis==='private'?'🔒':b.vis==='public'?'🌐':'👥'}</span></div>`).join('')}<button class="btn" id="yes" style="margin-top:8px">☁️ Restore</button><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
+  $('#no').onclick=()=>closeModal();
+  $('#yes').onclick=()=>{for(const b of L){const d=b.data||{};const nb={id:b.id,name:d.name||b.name,cols:d.cols||3,rows:d.rows||3,pages:(d.pages||[]).map(p=>p.map(c=>c?Object.assign({i:c.i,k:c.k},c.w?{w:1}:{}):null)),vis:b.vis||'private'};if(!nb.pages.length)nb.pages=[newPage(nb)];BD.binders.push(nb);SYNCED[nb.id]=nb.vis+JSON.stringify({id:nb.id,name:nb.name,cols:nb.cols,rows:nb.rows,pages:nb.pages})}
+    if(!BD.cur||!curB())BD.cur=BD.binders[0].id;BD.page=0;bSave();closeModal();bRender();toast('Binders restored')}}
 function bSave(){try{localStorage.setItem(BK,JSON.stringify({v:1,cur:BD.cur,binders:BD.binders,hist:BD.hist}))}catch(e){status("Couldn't save (browser storage is full or blocked).")}
   syncShared()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -772,12 +783,21 @@ function bTrend(b,cur){const h=(BD.hist[b.id]||[]);if(h.length<2)return '';
   const lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1])),span=(hi-lo)||1;
   const path=pts.map((p,i)=>(pts.length===1?0:i*(280/(pts.length-1))).toFixed(1)+','+(34-((p[1]-lo)/span)*30).toFixed(1)).join(' ');
   return `<div class="trend"><svg viewBox="0 0 280 38" preserveAspectRatio="none"><polyline points="${path}" fill="none" stroke="${diff>=0?'#4ade80':'#f87171'}" stroke-width="2.5" stroke-linejoin="round"/></svg><span class="mu">${diff>=0?'▲':'▼'} ${money(Math.abs(diff))} since ${first[0]}</span></div>`}
-async function bRender(load){
+async function bRender(load){await bRender0(load);bNudge()}
+function bNudge(){
+  const v=$('#binderView');if(!v||ACC.handle||v.querySelector('#bknudge'))return;
+  let off=false;try{off=!!sessionStorage.getItem('bb_nudge')}catch(e){}
+  if(off||!BD.binders.some(b=>b.pages.some(p=>p.some(Boolean))))return;
+  v.insertAdjacentHTML('afterbegin','<div class="panel" id="bknudge" style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><div style="flex:1;font-size:13px">☁️ <b>Back up your binders.</b> They are only saved on this phone. A free account keeps a private copy.</div><button class="chip sm on" id="bkgo">Set up</button><button class="chip sm" id="bkx" aria-label="Dismiss">✕</button></div>');
+  $('#bkgo').onclick=()=>accDlg(()=>{syncShared();bRender()});
+  $('#bkx').onclick=()=>{try{sessionStorage.setItem('bb_nudge','1')}catch(e){}$('#bknudge').remove()}}
+async function bRender0(load){
   if(load){await bEnsureData();bSnap()}
   const v=$('#binderView');
   if(!BD.binders.length){
-    v.innerHTML=`<h3>Your binders</h3><p class="mu">Keep digital copies of your binders and see what they are worth. Saved on this phone.</p><button class="btn" id="bnew">＋ Make your first binder</button><button class="btn alt" id="bscan" style="margin-top:8px">📷 Scan a card first</button><button class="btn alt" id="bdisc" style="margin-top:8px">🌐 See what others are trading</button>`;
-    $('#bnew').onclick=bNewDlg;$('#bscan').onclick=()=>showTab('find');$('#bdisc').onclick=()=>showTab('browse');bWireImport();return}
+    v.innerHTML=`<h3>Your binders</h3><p class="mu">Make mock binder pages: pick cards, place them in pockets, and see the page value. Saved on this phone.</p><button class="btn" id="bnew">＋ Make your first binder</button>`;
+    $('#bnew').onclick=bNewDlg;bWireImport();
+    if(ACC.handle)api('my_binders',{}).then(r=>{const have=new Set(BD.binders.map(b=>b.id));const n=(r.binders||[]).filter(b=>!have.has(b.id)).length;if(n&&!BD.binders.length&&!v.querySelector('#brest')){v.insertAdjacentHTML('beforeend','<button class="btn alt" id="brest" style="margin-top:8px">☁️ Restore '+n+' saved binder'+(n===1?'':'s')+' from my account</button>');$('#brest').onclick=restoreDlg}}).catch(()=>{});return}
   const b=curB()||BD.binders[0];BD.cur=b.id;
   if(BD.page>=b.pages.length)BD.page=b.pages.length-1;if(BD.page<0)BD.page=0;
   const pg=b.pages[BD.page];
@@ -806,7 +826,7 @@ async function bRender(load){
     $('#m5').onclick=()=>{if(b.pages.length<2)return;closeModal();setTimeout(()=>{if(pg.some(Boolean)&&!confirm('Delete this page and its cards?'))return;b.pages.splice(BD.page,1);BD.page=Math.max(0,BD.page-1);BD.sel=null;bSave();bRender()},150)};
     $('#m6').onclick=()=>{modal(`<h3>Delete "${esc(b.name)}"?</h3><p class="mu">This can't be undone.</p><button class="btn" id="yes" style="background:#a84444;color:#fff">Delete binder</button><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
       $('#no').onclick=()=>closeModal();
-      $('#yes').onclick=()=>{if(ACC.handle&&b.vis&&b.vis!=='private')api('unshare',{id:b.id}).catch(()=>{});BD.binders=BD.binders.filter(x=>x.id!==b.id);BD.cur=BD.binders[0]?BD.binders[0].id:null;BD.page=0;bSave();closeModal();bRender()}}};
+      $('#yes').onclick=()=>{if(ACC.handle)api('unshare',{id:b.id}).catch(()=>{});BD.binders=BD.binders.filter(x=>x.id!==b.id);BD.cur=BD.binders[0]?BD.binders[0].id:null;BD.page=0;bSave();closeModal();bRender()}}};
   $('#bfill').onclick=()=>bPhotoMenu(b);
   $('#bmovep').onclick=()=>bMovePage(b);
   $('#bprev').onclick=()=>{BD.page--;BD.sel=null;navPush();bRender()};
@@ -1393,12 +1413,12 @@ async function signOptDlg(){
     try{await api('link',{email:e,password:pw});toast('Email sign-in added');signOptDlg()}catch(er){$('#serr').textContent=er.message}};
   if(!ac.google&&gid)gButton('gbox2',async c=>{try{await api('link',{credential:c});toast('Google linked');signOptDlg()}catch(er){const x=$('#serr');if(x)x.textContent=er.message}})}
 function bVisDlg(b){
-  const opts=[['private','🔒 Private','Only you. Stays on this phone.'],['friends','👥 Friends only','Your friends can view it.'],['public','🌐 Public','Anyone can find it in Browse.']];
+  const opts=[['private','🔒 Private','Only you. A private backup is kept in your account.'],['friends','👥 Friends only','Your friends can view it.'],['public','🌐 Public','Anyone can find it in Browse.']];
   modal(`<h3>Who can see "${esc(b.name)}"?</h3>${opts.map(([v,l,d])=>`<button class="btn alt" data-vis="${v}" style="margin-bottom:8px;text-align:left;${(b.vis||'private')===v?'border-color:var(--ac);':''}">${l}<div class="mu" style="font-weight:400;font-size:12px">${d}</div></button>`).join('')}<p class="mu">Viewers see your cards and today's prices. They never see what you paid.</p><button class="btn" id="no">Close</button>`);
   $('#no').onclick=()=>closeModal();
   document.querySelectorAll('#modal [data-vis]').forEach(el=>el.onclick=()=>{const v=el.dataset.vis;
     const apply=()=>{const was=b.vis||'private';b.vis=v;
-      if(v==='private'){delete SYNCED[b.id];if(ACC.handle&&was!=='private')api('unshare',{id:b.id}).catch(()=>{})}
+      if(v==='private'){delete SYNCED[b.id]}
       bSave();closeModal();bRender();if(v!=='private')toast(v==='public'?'Shared publicly':'Shared with friends')};
     if(v!=='private'&&!ACC.handle){accDlg(()=>setTimeout(apply,0));return}
     apply()})}
@@ -1845,12 +1865,13 @@ function themeDlg(){
   $('#thc').oninput=e=>{const c=themeLoad();themeSave({k:c.k==='custom'?(c.base||'gold'):c.k,base:c.k==='custom'?(c.base||'gold'):c.k,ac:e.target.value,custom:1})};
 }
 function settingsDlg(){
-  modal(`<h3>⚙️ Settings</h3><button class="btn alt mbtn" id="s1">🎨 Colors</button><button class="btn alt mbtn" id="s2" style="margin-top:8px">❓ How the app works</button><button class="btn alt mbtn" id="s3" style="margin-top:8px">👤 ${ACC.handle?'My account (@'+esc(ACC.handle)+')':'Sign in or create an account'}</button>
+  modal(`<h3>⚙️ Settings</h3><button class="btn alt mbtn" id="s1">🎨 Colors</button><button class="btn alt mbtn" id="s2" style="margin-top:8px">❓ How the app works</button><button class="btn alt mbtn" id="s4" style="margin-top:8px">☁️ Restore binders from my account</button><button class="btn alt mbtn" id="s3" style="margin-top:8px">👤 ${ACC.handle?'My account (@'+esc(ACC.handle)+')':'Sign in or create an account'}</button>
   <div class="row" style="margin-top:8px;justify-content:center;gap:14px"><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--ac)">Privacy</a><a href="terms.html" target="_blank" rel="noopener" style="color:var(--ac)">Terms</a><a href="delete-account.html" target="_blank" rel="noopener" style="color:var(--ac)">Delete account</a></div>
   <p class="mu" style="font-size:12px;text-align:center;margin:10px 0 0">Binder Buddy is an unofficial fan tool. It is not affiliated with Pokémon, Nintendo or TCGplayer. Prices are TCGplayer market estimates and may be out of date.</p>
   <button class="btn mbtn" id="no" style="margin-top:10px">Close</button>`);
   $('#no').onclick=()=>closeModal();
   $('#s1').onclick=()=>{closeModal();setTimeout(themeDlg,350)};
+  $('#s4').onclick=()=>{closeModal();setTimeout(restoreDlg,350)};
   $('#s2').onclick=()=>{closeModal();setTimeout(helpDlg,350)};
   $('#s3').onclick=()=>{closeModal();setTimeout(()=>{if(ACC.handle)acctMenu();else showTab('friends')},350)}}
 $('#setbtn').onclick=settingsDlg;
@@ -1867,6 +1888,7 @@ function openDeepLink(){
   if(m){showTab('friends');fvGo('profile',{handle:decodeURIComponent(m[1]).toLowerCase()});return true}
   return false}
 
-bLoad();showTab('binders',true);bCheckShared();
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+bLoad();showTab('binders',true);bCheckShared();if(ACC.handle)syncShared();
 if(!openDeepLink()){let seen=false;try{seen=!!localStorage.getItem('bb_seen')}catch(e){}if(!seen&&!location.hash&&!BD.binders.some(b=>b.pages.some(p=>p.some(Boolean)))&&!ACC.handle)setTimeout(()=>helpDlg(),700)}
 </script></body></html>
