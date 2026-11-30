@@ -606,7 +606,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 
 // ================= Browse tab =================
-const BR={chip:'cards',scope:'all',q:'',d:{},rid:0};
+const BR={chip:'binders',scope:'all',q:'',d:{},rid:0};
 const brScope=rel=>BR.scope==='all'||(BR.scope==='friends'?rel==='friend':rel!=='friend');
 async function brLoad(kind){
   const c=BR.d[kind];if(c&&Date.now()-c.t<60000)return c.v;
@@ -618,9 +618,9 @@ function brTile(c,sub,extra,attr){return `<button class="tl" ${attr} style="widt
 function brOwners(a){return a.slice(0,3).map(o=>'@'+esc(o)).join(', ')+(a.length>3?' +'+(a.length-3):'')}
 async function brRender(){
   const el=$('#browseView'),my=++BR.rid;
-  const chips=[['cards','🔍 Cards'],['binders','📒 Binders'],['wish','♡ Wishlists'],['trade','🔄 Trade lists']];
+  const chips=[['binders','📒 Binders'],['wish','♡ Wishlists'],['trade','🔄 Trade lists']];
   const ph={cards:'Search a card name',binders:'Search binders or @name',wish:'Search wanted cards',trade:'Search cards for trade'}[BR.chip];
-  el.innerHTML=`<h3 style="margin:8px 0">Explore</h3><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="width:100%;margin-bottom:8px"><div class="chips" style="margin:0 0 6px;display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible">${chips.map(c=>`<button class="chip${BR.chip===c[0]?' on':''}" data-bc="${c[0]}">${c[1]}</button>`).join('')}</div><div class="chips" style="margin:0 0 10px">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<button class="chip sm${BR.scope===c[0]?' on':''}" data-bs="${c[0]}">${c[1]}</button>`).join('')}</div><div id="brbody"><p class="mu">Loading…</p></div>`;
+  el.innerHTML=`<h3 style="margin:8px 0">Explore</h3><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="width:100%;margin-bottom:8px"><div class="chips" style="margin:0 0 6px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible">${chips.map(c=>`<button class="chip${BR.chip===c[0]?' on':''}" data-bc="${c[0]}">${c[1]}</button>`).join('')}</div><div class="chips" style="margin:0 0 10px">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<button class="chip sm${BR.scope===c[0]?' on':''}" data-bs="${c[0]}">${c[1]}</button>`).join('')}</div><div id="brbody"><p class="mu">Loading…</p></div>`;
   el.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{BR.chip=b.dataset.bc;brRender()});
   el.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{BR.scope=b.dataset.bs;brRender()});
   const body=$('#brbody');
@@ -670,10 +670,11 @@ async function brRender(){
   const inp=$('#brq');let t=null;inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{BR.q=inp.value;draw()},200)}}
 function brCardDlg(c,h,w,fr){
   if(!c)return;
-  modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}</p>${h.length?`<b>For trade (${h.length})</b>`+h.map((x,n)=>{const m=c.v[x.k]?c.v[x.k][0]:0;return `<button class="item" data-bh="${n}" style="margin-top:6px"><b>@${esc(x.o)}</b>${x.rel==='friend'?' 👥':''}<div class="mu">${esc(x.ln)} · ${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}</div></button>`}).join(''):''}${w.length?`<div style="margin-top:${h.length?10:0}px"><b>Looking for it (${w.length})</b></div>`+w.map((x,n)=>`<button class="item" data-bu="${n}" style="margin-top:6px"><b>@${esc(x.o)}</b>${fr&&fr.has(x.o)?' 👥':''}<span class="mu"> · view profile</span></button>`).join(''):''}${!h.length&&!w.length?'<p class="mu">Nobody here has it listed or is looking for it yet.</p>':''}<button class="btn alt" id="no" style="margin-top:10px">Close</button>`);
+  modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}</p>${h.length?`<b>For trade (${h.length})</b>`+h.map((x,n)=>{const m=c.v[x.k]?c.v[x.k][0]:0;return `<button class="item" data-bh="${n}" style="margin-top:6px"><b>@${esc(x.o)}</b>${x.rel==='friend'?' 👥':''}<div class="mu">${esc(x.ln)} · ${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}</div></button>`}).join(''):''}${w.length?`<div style="margin-top:${h.length?10:0}px"><b>Looking for it (${w.length})</b></div>`+w.map((x,n)=>`<div class="row" style="margin-top:6px;gap:6px;align-items:stretch"><button class="item" data-bu="${n}" style="flex:1;margin:0"><b>@${esc(x.o)}</b>${fr&&fr.has(x.o)?' 👥':''}<span class="mu"> · view profile</span></button>${fr&&fr.has(x.o)||x.o===ACC.handle?'':`<button class="chip" data-baf="${n}">➕ Add friend</button>`}</div>`).join(''):''}${!h.length&&!w.length?'<p class="mu">Nobody here has it listed or is looking for it yet.</p>':''}<button class="btn alt" id="no" style="margin-top:10px">Close</button>`);
   $('#no').onclick=()=>closeModal();
   document.querySelectorAll('#modal [data-bh]').forEach(b=>b.onclick=()=>{const x=h[+b.dataset.bh];closeModal();setTimeout(()=>fvCardMenu(x.o,x.i,x.k,x.p,x.rel),350)});
-  document.querySelectorAll('#modal [data-bu]').forEach(b=>b.onclick=()=>brProfile(w[+b.dataset.bu].o))}
+  document.querySelectorAll('#modal [data-bu]').forEach(b=>b.onclick=()=>brProfile(w[+b.dataset.bu].o));
+  document.querySelectorAll('#modal [data-baf]').forEach(b=>b.onclick=()=>brAddFriend(w[+b.dataset.baf].o,b));}
 
 
 // ---- wishlist: TCGplayer / find on trade lists ----
@@ -1726,9 +1727,14 @@ function myWishSet(){const s=new Set(T.wish.map(r=>r.i));for(const b of BD.binde
 function fvCardMenu(owner,i,k,pr,rel){
   const c=cardById(i);if(!c)return;
   const m=c.v[k]?c.v[k][0]:0;
-  modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}<br>${esc(k)} · ${pr>0?money(pr)+' asking':'Near Mint '+money(m)}${owner?'<br>@'+esc(owner):''}</p>${owner&&rel==='friend'?'<button class="btn" id="cmoffer">🤝 Make an offer</button>':(owner?'<p class="mu">Become friends with @'+esc(owner)+' to make an offer.</p>':'')}<a class="btn alt" style="text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${esc(link(c,k))}">Open on TCGplayer</a><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
+  modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}<br>${esc(k)} · ${pr>0?money(pr)+' asking':'Near Mint '+money(m)}${owner?'<br>@'+esc(owner):''}</p>${owner&&rel==='friend'?'<button class="btn" id="cmoffer">🤝 Make an offer</button>':(owner&&owner!==ACC.handle?'<button class="btn" id="cmadd">➕ Add @'+esc(owner)+' as a friend</button><p class="mu" style="margin:4px 0 8px">Once they accept, you can make offers.</p>':'')}<a class="btn alt" style="text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${esc(link(c,k))}">Open on TCGplayer</a><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
   $('#no').onclick=()=>closeModal();
-  if($('#cmoffer'))$('#cmoffer').onclick=()=>offerStart(owner,{kind:'offer',get:[{i:+i,k,p:+pr||0}],fromModal:true})}
+  if($('#cmoffer'))$('#cmoffer').onclick=()=>offerStart(owner,{kind:'offer',get:[{i:+i,k,p:+pr||0}],fromModal:true});
+  if($('#cmadd'))$('#cmadd').onclick=()=>brAddFriend(owner,$('#cmadd'))}
+async function brAddFriend(h,btn){
+  if(!ACC.handle){toast('Create an account in the Friends tab first');return}
+  try{const r=await api('friend_add',{to:h});toast(r.rel==='friend'?'You and @'+h+' are now friends':'Friend request sent to @'+h);
+    if(btn){btn.disabled=true;btn.textContent=r.rel==='friend'?'👥 Friends now':'✓ Request sent'}}catch(e){toast(e.message)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fcard]');if(!b)return;const [o,i,k,pr,rel]=b.dataset.fcard.split('|');fvCardMenu(o,+i,k,+pr||0,rel)});
 function fvCardRow(r,tag,extra,own){
   const c=cardById(r.i);if(!c)return '';
@@ -1830,7 +1836,7 @@ async function fvBinder(my){
   const g=FVC.g,b=g.data,idx=Math.min(Math.max(FV.page,0),b.pages.length-1),pg=b.pages[idx];FV.page=idx;
   const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0);
   const cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
-  el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 2px">${esc(g.name)}</h3><div class="mu">by @${esc(g.owner)} · ${visLabel(g.vis)} · updated ${ago(g.updated)}</div>
+  el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 2px">${esc(g.name)}</h3><div class="mu">by @${esc(g.owner)} · ${visLabel(g.vis)} · updated ${ago(g.updated)}</div>${g.owner!==ACC.handle&&g.rel==='none'?`<div class="row" style="margin:6px 0"><button class="chip sm" id="fvprof">➕ Add @${esc(g.owner)} as a friend</button></div>`:''}
   <p class="btot"><b>Page ${money(pv)}</b> · Binder ${money(tv)} · ${cnt} card${cnt===1?'':'s'}${wc?`<br><span>♡ Wishlist ${money(wl)} · ${wc} card${wc===1?'':'s'}</span>`:''}</p>
   <div class="row" style="align-items:center;justify-content:center;gap:10px;margin:6px 0"><button class="chip" id="fbprev"${idx===0?' disabled':''}>◀</button><b>Page ${idx+1} of ${b.pages.length}</b><button class="chip" id="fbnext"${idx>=b.pages.length-1?' disabled':''}>▶</button></div>
   <div class="bgrid" style="grid-template-columns:repeat(${b.cols},1fr);max-width:${b.cols*98+16+(b.cols-1)*6}px">${pg.map((r,i)=>{
@@ -1844,6 +1850,7 @@ async function fvBinder(my){
   $('#fvback').onclick=fvBack;
   $('#fbprev').onclick=()=>{FV.page--;fvRender()};$('#fbnext').onclick=()=>{FV.page++;fvRender()};
   $('#fvlink').onclick=()=>shareUrl(binderLink(g.owner,FV.id),g.name+' on Binder Buddy');
+  if($('#fvprof'))$('#fvprof').onclick=()=>brAddFriend(g.owner,$('#fvprof'));
   $('#fvcopy').onclick=()=>{const nb=bClean(b);nb.name=(g.name+' (from @'+g.owner+')').slice(0,40);BD.binders.push(nb);bSave();toast('Saved to your binders')};
   document.querySelectorAll('#friendsView .pk.has[data-i]').forEach(btn=>btn.onclick=()=>{
     const r=pg[+btn.dataset.i],c=r&&cardById(r.i);if(!c)return;
