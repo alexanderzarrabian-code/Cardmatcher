@@ -367,7 +367,7 @@ function browseDraw(lo,hi,keep){
   fRender($('#bfbar'),B.f,B.items,()=>{B.shown=60;browseDraw(lo,hi,true)});
   if(!keep&&$('#bfbar .fbar'))$('#bfbar .fbar').open=true;
   $('#bh').textContent=`${L.length}${L.length!==B.items.length?' of '+B.items.length:''} cards ${rng} (Near Mint market price)`;
-  $('#bres').innerHTML=`<div class="grid">${L.slice(0,B.shown).map(x=>`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div></a>`).join('')||'<p class="mu">No cards in this range.</p>'}</div>${L.length>B.shown?'<button class="btn" id="bmore" style="margin-top:10px">Show more</button>':''}`;
+  $('#bres').innerHTML=`<div class="grid">${L.slice(0,B.shown).map(x=>`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div><span class="chip sm wl${T.wish.some(w=>w.i===x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" style="display:block;margin-top:8px;text-align:center">${T.wish.some(w=>w.i===x.c.i)?'♥ On wishlist':'♡ Add to wishlist'}</span></a>`).join('')||'<p class="mu">No cards in this range.</p>'}</div>${L.length>B.shown?'<button class="btn" id="bmore" style="margin-top:10px">Show more</button>':''}`;
   if($('#bmore'))$('#bmore').onclick=()=>{B.shown+=60;browseDraw(lo,hi,true)}}
 
 // ---- Filters (used by the similar-price list and Browse by price) ----
@@ -499,7 +499,7 @@ function draw(){
   a.sort(s==='lo'?(x,y)=>x.a-y.a:s==='hi'?(x,y)=>y.a-x.a:s==='az'?(x,y)=>x.c.name.localeCompare(y.c.name):(x,y)=>Math.abs(x.a-T)-Math.abs(y.a-T));
   WS_CUR=myWishSet();a.splice(0,a.length,...ftFirst(a));const nf=FT.by.size?FT.nf:0;
   $('#h').textContent=`${a.length}${a.length!==S.alts.length?' of '+S.alts.length:''} cards from ${money(S.lo)} to ${money(S.hi)} (Near Mint market price)`;
-  $('#sim').innerHTML=a.slice(0,S.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 On your friends\' lists ('+nf+')</div>':'')+(nf&&n===nf?'<div class="gh">Other cards</div>':'')+`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div></a>`).join('')||'<p class="mu">No cards in this range. Try a wider range.</p>';
+  $('#sim').innerHTML=a.slice(0,S.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 On your friends\' lists ('+nf+')</div>':'')+(nf&&n===nf?'<div class="gh">Other cards</div>':'')+`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div><span class="chip sm wl${T.wish.some(w=>w.i===x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" style="display:block;margin-top:8px;text-align:center">${T.wish.some(w=>w.i===x.c.i)?'♥ On wishlist':'♡ Add to wishlist'}</span></a>`).join('')||'<p class="mu">No cards in this range. Try a wider range.</p>';
   const left=a.length-S.shown;
   $('#more').hidden=left<=0;$('#more').textContent=`Show more (${left} left)`;WS_CUR=null}
 
@@ -674,6 +674,25 @@ function brCardDlg(c,h,w,fr){
   $('#no').onclick=()=>closeModal();
   document.querySelectorAll('#modal [data-bh]').forEach(b=>b.onclick=()=>{const x=h[+b.dataset.bh];closeModal();setTimeout(()=>fvCardMenu(x.o,x.i,x.k,x.p,x.rel),350)});
   document.querySelectorAll('#modal [data-bu]').forEach(b=>b.onclick=()=>brProfile(w[+b.dataset.bu].o))}
+
+
+// ---- wishlist: TCGplayer / find on trade lists ----
+function wishOpts(i,k){
+  const c=cardById(+i);if(!c)return;
+  modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}</p><a class="btn alt" style="text-decoration:none;display:block;text-align:center" target="_blank" rel="noopener" href="${esc(link(c,k))}">🛒 TCGplayer</a><button class="btn" id="wof" style="margin-top:8px">🔎 Find on trade lists</button><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
+  $('#no').onclick=()=>closeModal();$('#wof').onclick=()=>{closeModal();setTimeout(()=>wishFind(i,k),350)}}
+async function wishFind(i,k){
+  const c=cardById(+i);if(!c)return;
+  modal(`<h3>${esc(c.name)}</h3><p class="mu">Looking on trade lists…</p>`);
+  let tr;try{tr=await brLoad('trade')}catch(e){modal(`<h3>${esc(c.name)}</h3><p class="mu">Couldn't check trade lists: ${esc(e.message)}</p><button class="btn" id="no">Close</button>`);$('#no').onclick=()=>closeModal();return}
+  const h=[];for(const o of tr.owners||[])for(const l of o.lists)for(const x of l.items)if(+x.i===+i)h.push({o:o.owner,rel:o.rel,ln:l.name,k:x.k,p:x.p||0,i:x.i});
+  h.sort((a,b)=>(b.rel==='friend')-(a.rel==='friend')||((a.p||9e9)-(b.p||9e9)));
+  modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}</p>${h.length?`<b>For trade (${h.length})</b>`+h.map((x,n)=>{const m=c.v[x.k]?c.v[x.k][0]:0;return `<button class="item" data-bh="${n}" style="margin-top:6px"><b>@${esc(x.o)}</b>${x.rel==='friend'?' 👥':''}<div class="mu">${esc(x.ln)} · ${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}</div></button>`}).join(''):'<p class="mu">Nobody has this card on a trade list yet. Check back later.</p>'}<button class="btn alt" id="no" style="margin-top:10px">Close</button>`);
+  $('#no').onclick=()=>closeModal();
+  document.querySelectorAll('#modal [data-bh]').forEach(b=>b.onclick=()=>{const x=h[+b.dataset.bh];closeModal();setTimeout(()=>fvCardMenu(x.o,x.i,x.k,x.p,x.rel),350)})}
+document.addEventListener('click',e=>{
+  const f=e.target.closest&&e.target.closest('[data-wfind]');if(f){e.preventDefault();const [i,k]=f.dataset.wfind.split('|');wishFind(i,k);return}
+  const w=e.target.closest&&e.target.closest('[data-wopt]');if(w){const [i,k]=w.dataset.wopt.split('|');wishOpts(i,k)}});
 
 // ================= Accounts, friends and sharing =================
 const AK='bb_acct';
@@ -1061,7 +1080,7 @@ function tRow(r,side,i){
   const icon=mine?(r.m==='sale'?'💵':r.m==='trade'?'🔄':'🔄💵'):'';
   return `<details class="trow2" data-rk="${esc(key)}"${T.ropen.has(key)?' open':''}><summary><img src="${esc(c.img)}" alt="" loading="lazy"><span class="rn"><b>${esc(c.name)}</b> <span class="mu">#${esc(c.number)}</span>${c.lang==='jp'?'<span class="lang">JP</span>':''}${mine&&ACC.handle&&FW.by.has(r.i)?'<span class="tag hot">🎁</span>':''}</span>${icon?`<span class="ri">${icon}</span>`:''}<span class="tp">${asking?'<span class="mu">ask</span> '+money(r.p):(m>0?money(m):'—')}${shaky(c,r.k)?' <span class="warn">⚠</span>':''}</span></summary>
   <div class="rbody"><div class="mu">${esc(c.set)} · ${esc(r.k)}${mine&&ACC.handle&&FW.by.has(r.i)?`<br>🎁 ${ownTxt(FW.by.get(r.i))} wants this`:''}${m>0?`<br>Market ${money(m)}`:''}</div>
-  <div class="row" style="margin:8px 0 0;flex-wrap:wrap;align-items:center">${mine?`<button class="chip sm" data-act="tmode" data-i="${i}">${MODE_LBL[r.m||'either']} ⇄</button>`:''}${mine&&(r.m==='sale'||r.m==='either')?`<details class="pset"><summary class="chip sm">${r.p>0?'Asking '+money(r.p)+' · change':'＋ Set asking price'}</summary><div class="row" style="margin:6px 0 0;align-items:center"><span class="mu">Price $</span><input class="tpr" data-i="${i}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${m>0?m.toFixed(2):'ask'}" value="${r.p>0?r.p:''}"></div></details>`:''}<button class="chip sm" data-act="rm" data-side="${side}" data-i="${i}" style="margin-left:auto">✕ Remove</button></div></div></details>`}
+  <div class="row" style="margin:8px 0 0;flex-wrap:wrap;align-items:center">${mine?`<button class="chip sm" data-act="tmode" data-i="${i}">${MODE_LBL[r.m||'either']} ⇄</button>`:''}${mine&&(r.m==='sale'||r.m==='either')?`<details class="pset"><summary class="chip sm">${r.p>0?'Asking '+money(r.p)+' · change':'＋ Set asking price'}</summary><div class="row" style="margin:6px 0 0;align-items:center"><span class="mu">Price $</span><input class="tpr" data-i="${i}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${m>0?m.toFixed(2):'ask'}" value="${r.p>0?r.p:''}"></div></details>`:''}${side==='wish'?`<a class="chip sm" target="_blank" rel="noopener" href="${esc(link(c,r.k))}" style="text-decoration:none">🛒 TCGplayer</a><button class="chip sm" data-wfind="${r.i}|${esc(r.k)}">🔎 Find on trade lists</button>`:''}<button class="chip sm" data-act="rm" data-side="${side}" data-i="${i}" style="margin-left:auto">✕ Remove</button></div></div></details>`}
 const MODE_LBL={trade:'🔄 Trade',sale:'💵 Sale',either:'🔄💵 Both'};
 const MODE_NEXT={either:'trade',trade:'sale',sale:'either'};
 
@@ -1093,7 +1112,7 @@ function tWishHtml(){
   ${T.msg?`<p class="mu" id="tmsg" style="color:var(--ac)">${esc(T.msg)}</p>`:''}
   ${T.review.length?`<h3>Needs a quick look (${T.review.length})</h3>${T.review.map(rv=>`<div class="review"><b>${esc(rv.label||'Unknown card')}</b><div class="mu">${esc(rv.note||'Tap the right one:')}</div>${rv.pairs.map((p,n)=>`<button class="item pair" data-act="pair" data-r="${rv.id}" data-p="${n}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b><div class="mu">${esc(p.c.set)} · #${esc(p.c.number)}<br>${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-act="manual" data-r="${rv.id}">Search by name</button><button class="btn alt" data-act="skip" data-r="${rv.id}">Skip</button></div></div>`).join('')}`:''}
   ${T.wish.length?T.wish.map((r,i)=>tRow(r,'wish',i)).join(''):'<p class="mu">Nothing here yet. Tap ＋ Add to search a card, or scan one.</p>'}
-  ${bw.length?tFold('bwish',`From your binders <span class="mu">(${bw.length})</span>`,bw.map(r=>{const c=cardById(r.i);return c?`<div class="trow"><img src="${esc(c.img)}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><span class="tag">♡ binder</span></div>`:''}).join(''),false):''}`}
+  ${bw.length?tFold('bwish',`From your binders <span class="mu">(${bw.length})</span>`,bw.map(r=>{const c=cardById(r.i);return c?`<div class="trow" data-wopt="${r.i}|${esc(r.k)}" style="cursor:pointer"><img src="${esc(c.img)}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><span class="tag">♡ binder</span></div>`:''}).join(''),false):''}`}
 async function tRender(load){
   if(load)await tEnsure();
   const v=$('#tradeView');if(!v)return;
@@ -1123,17 +1142,27 @@ function tResults(){
   box.innerHTML=`<p class="mu">${items.length}${items.length!==all?' of '+all:''} card${all===1?'':'s'} ${T.mode==='about'?`within ±${money(rg)} of ${money(target)}`:`up to ${money(target)}`} (Near Mint market price)</p><div class="grid">${items.slice(0,T.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 From your friends\' lists ('+nf+')</div>':'')+(nf&&n===nf?'<div class="gh">Other cards</div>':'')+`<div class="item"><a target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)} style="color:inherit;text-decoration:none">${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span></div></a><button class="chip" data-act="get" data-n="${n}" style="margin-top:6px;width:100%">＋ Get this</button></div>`).join('')}</div>${items.length>T.shown?'<button class="btn" data-act="more" style="margin-top:10px">Show more</button>':''}`;WS_CUR=null}
 
 // generic card picker (search by name, pick a printing)
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wl]');if(!b)return;
+  e.preventDefault();e.stopPropagation();
+  const [i,k]=b.dataset.wl.split('|');const n=T.wish.findIndex(w=>w.i===i);
+  if(n>=0)T.wish.splice(n,1);else T.wish.push({i,k});
+  tSave();const on=n<0;b.classList.toggle('on',on);b.textContent=on?'♥ On wishlist':'♡ Add to wishlist';
+  toast(on?'Added to your wishlist':'Removed from wishlist')},true);
 async function tPick(cb,back){
-  modal(`<h3>Add a card</h3><input id="tq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)" style="width:100%"><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><p class="mu" id="tpm">Loading cards…</p><div id="tpr"></div><button class="btn alt" id="tno" style="margin-top:8px">Cancel</button>`);
+  modal(`<h3>Add a card</h3><input id="tq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)" style="width:100%"><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><p class="mu" id="tpm">Loading cards…</p><div id="tpf"></div><div id="tpr"></div><button class="btn alt" id="tno" style="margin-top:8px">Cancel</button>`);
   $('#tno').onclick=()=>{closeModal();if(back)setTimeout(back,450)};
-  let pl='en',list=[],t=null,shown=40;
+  let pl='en',list=[],t=null,shown=40;const PF={};
   try{await loadData()}catch(e){$('#tpm').textContent=e.message;return}
-  $('#tpm').textContent='Type a name to search.';
+  $('#tpm').textContent='Type a name, or use Filters.';
   const run=keep=>{if(!keep)shown=40;
     const toks=$('#tq').value.toLowerCase().replace(/[^a-z0-9é'\/ ]/g,' ').split(/\s+/).filter(Boolean);
-    if(!toks.length){$('#tpr').innerHTML='';$('#tpm').textContent='Type a name to search.';return}
     const src=pl==='jp'?DATA.jp:pl==='both'?DATA.cards.concat(DATA.jp):DATA.cards;
-    list=src.filter(c=>toks.every(w=>/\d/.test(w)?(c.number||'').toLowerCase().replace(/^0+(?=\d)/,'').includes(w.replace(/^0+(?=\d)/,'')):c.hay.includes(w)));
+    const base=toks.length?src.filter(c=>toks.every(w=>/\d/.test(w)?(c.number||'').toLowerCase().replace(/^0+(?=\d)/,'').includes(w.replace(/^0+(?=\d)/,'')):c.hay.includes(w))):src;
+    const items=base.map(c=>({c,k:c.vk[0]}));
+    fRender($('#tpf'),PF,items,()=>run());
+    const act=fCount(PF)>0;
+    if(!toks.length&&!act){$('#tpr').innerHTML='';$('#tpm').textContent='Type a name, or use Filters.';return}
+    list=(act?fApply(items,PF):items).map(x=>x.c);
     list.sort((a,b)=>(a.hay.length-b.hay.length)||((b.d||'').localeCompare(a.d||'')));
     const L=list.slice(0,shown);
     $('#tpm').textContent=list.length?`${list.length} matches${list.length>shown?', showing '+shown:''}`:'No cards found.';
@@ -1145,6 +1174,7 @@ async function tPick(cb,back){
     pl=c.dataset.pl;document.querySelectorAll('#modal .chip[data-pl]').forEach(x=>x.classList.toggle('on',x===c));
     if(pl!=='en'&&!DATA.jp.length){$('#tpm').textContent='Loading Japanese prices…';try{await loadJP()}catch(e){$('#tpm').textContent=e.message;pl='en';document.querySelectorAll('#modal .chip[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl==='en'));return}}
     run()});
+  run();
   setTimeout(()=>{const q=$('#tq');if(q)q.focus()},50)}
 function tChoose(c,cb,back){
   if(c.vk.length===1){closeModal();cb(c,c.vk[0]);return}
