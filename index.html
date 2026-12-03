@@ -281,6 +281,9 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 .chip.rx.on{background:color-mix(in srgb,var(--sa) 22%,var(--chip));border-color:var(--sa)}
 .fd{gap:10px}.fd.new{border-color:color-mix(in srgb,var(--sa) 60%,var(--line))}.fav{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--ac);color:var(--onac);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}.fth{display:flex;gap:2px}.fth img{width:22px;border-radius:3px}
 .hn{color:inherit;font-weight:800;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--sa) 70%,transparent);text-underline-offset:3px;cursor:pointer}.nitem .fth{flex:0 0 auto}
+.bsm2{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}.bsm2 .bsl{min-width:0}.bsm2 .big{font-size:24px;white-space:nowrap}.bsm2 .tamt{font-size:13px;font-weight:800;margin-left:4px}.bsr{display:flex;flex-direction:column;gap:6px;align-items:stretch}.bsr .chip{justify-content:center;white-space:nowrap}.tline{grid-column:1/-1;width:100%;height:22px;display:block}
+.ugrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ut{position:relative;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden;cursor:pointer}.ut img{width:100%;aspect-ratio:5/7;object-fit:cover;display:block}.ut span:last-child{display:block;font-size:11.5px;font-weight:800;color:var(--good,#4ade80);padding:2px 0;text-align:center}.ut .lbadge{position:absolute;top:2px;left:2px;font-size:12px}
+.urow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.urow .ut{flex:0 0 64px}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -683,7 +686,7 @@ function ftDlg(i){
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-fl]');if(!a)return;e.preventDefault();ftDlg(+a.dataset.fl)});
 
 // ---- what matches between me and my friends ----
-const iOwnSet=()=>{const s=new Set();for(const b of BD.binders)for(const pg of b.pages)for(const r of pg)if(r&&!r.w)s.add(r.i);return s};
+const iOwnSet=()=>{const s=new Set();for(const b of BD.binders)for(const pg of b.pages.concat([b.loose||[]]))for(const r of pg)if(r&&!r.w)s.add(r.i);return s};
 const iListSet=()=>new Set(T.lists.flatMap(l=>l.items).map(x=>x.i));
 function matchCalc(){
   const wish=myWishSet(),own=iOwnSet(),listed=iListSet();
@@ -862,17 +865,18 @@ async function sgLoad(force){if(!ACC.handle||(!force&&Date.now()-SG.t<20000))ret
 const RXK=[['fire','🔥',''],['love','👍',''],['trade','🔄','Want to trade']];
 const sgMini=(b,x)=>{const pg=b.pages[x.p];if(!pg)return '';return `<div class="sgm" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{const c=i===x.s?cardById(x.i):r&&cardById(r.i);return `<span class="${i===x.s?'hl':''}">${c?`<img src="${esc(c.img)}" alt="" loading="lazy">`:''}</span>`}).join('')}</div>`};
 function sgCard(x,n){const c=cardById(x.i),b=BD.binders.find(z=>z.id===x.bid),v=c&&c.v[x.k]?c.v[x.k][0]:0;
-  return `<div class="sgc" data-sg="${n}">${b?sgMini(b,x):''}<div style="min-width:0;flex:1"><b>${c?esc(c.name):'A card'}</b> <span class="mu">${c?'#'+esc(c.number):''}</span><div class="mu">${esc(x.name)} · page ${x.p+1}${v>0?' · '+money(v):''}</div><div class="mu">💡 ${x.n>1?x.n+' people suggested this':'Suggested by @'+esc(x.who[0])}</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip sm on" data-sa="add">Add to binder</button><button class="chip sm" data-sa="wish">♡ Wishlist</button><button class="chip sm" data-sa="dismiss">Dismiss</button></div></div></div>`}
+  return `<div class="sgc" data-sg="${n}">${b?sgMini(b,x):''}<div style="min-width:0;flex:1"><b>${c?esc(c.name):'A card'}</b> <span class="mu">${c?'#'+esc(c.number):''}</span><div class="mu">${esc(x.name)} · page ${x.p+1}${v>0?' · '+money(v):''}</div><div class="mu">💡 ${x.n>1?x.n+' people suggested this':'Suggested by @'+esc(x.who[0])}</div>${b&&(b.loose||[]).some(r=>r.i===x.i)?'<div class="tag sm" style="display:inline-block;margin-top:4px">📦 You own this</div>':''}<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip sm on" data-sa="add">Add to binder</button><button class="chip sm" data-sa="wish">♡ Wishlist</button><button class="chip sm" data-sa="dismiss">Dismiss</button></div></div></div>`}
 function sgWire(root,list,after){if(!root)return;root.querySelectorAll('[data-sg]').forEach(el=>el.querySelectorAll('[data-sa]').forEach(btn=>btn.onclick=()=>sgAct(list[+el.dataset.sg],btn.dataset.sa).then(after)))}
 async function sgAct(x,act){
   if(act==='add'){const b=BD.binders.find(z=>z.id===x.bid),c=cardById(x.i);
     if(!b||!c||!b.pages[x.p]||b.pages[x.p][x.s]){toast("That pocket isn't empty anymore");return}
-    const k=c.v[x.k]?x.k:c.vk[0];b.pages[x.p][x.s]={i:x.i,k,a:c.v[k]?c.v[k][0]:0};b.asks=(b.asks||[]).filter(a=>a!==x.p+':'+x.s);bSave()}
+    const li=(b.loose||[]).findIndex(r=>r.i===x.i);const k=c.v[x.k]?x.k:c.vk[0];b.pages[x.p][x.s]=li>=0?b.loose.splice(li,1)[0]:{i:x.i,k,a:c.v[k]?c.v[k][0]:0};b.asks=(b.asks||[]).filter(a=>a!==x.p+':'+x.s);bSave()}
   if(act==='wish'&&!T.wish.some(w=>w.i===x.i)){T.wish.push({i:x.i,k:x.k});tSave()}
   SG.sugg=SG.sugg.filter(y=>!(y.bid===x.bid&&y.p===x.p&&y.s===x.s&&(act==='add'||y.i===x.i)));
   FVSUG=Math.max(0,FVSUG-1);tabLabel();
   toast(act==='add'?'Added to your binder':act==='wish'?'Added to your wishlist':'Dismissed');
   api('sugg_act',{bid:x.bid,p:x.p,s:x.s,i:x.i,act}).catch(()=>{})}
+function bRxTxt(b){const r=SG.rx[b.id];if(!r||b.nr)return '';return RXK.filter(([k])=>r[k]).map(([k,ic])=>ic+r[k]).join(' ')}
 function bRxLine(b){const r=SG.rx[b.id];if(!r||b.nr)return '';const t=RXK.filter(([k])=>r[k]).map(([k,ic])=>ic+' '+r[k]).join(' · ');return t?`<p class="mu" style="text-align:center;margin:2px 0 0">${t}</p>`:''}
 const SYNCED={};let syncT=null;
 function syncShared(){
@@ -880,7 +884,7 @@ function syncShared(){
   syncT=setTimeout(async()=>{
     for(const b of BD.binders.slice()){
       const vis=b.vis||'private';
-      const ak=bAsks(b),payload=Object.assign({id:b.id,name:b.name,cols:b.cols,rows:b.rows,pages:b.pages.map(p=>p.map(r=>r?Object.assign({i:r.i,k:r.k},r.w?{w:1}:{}):null))},ak.length?{asks:ak}:{},b.nr?{nr:1}:{},b.ns?{ns:1}:{});
+      const ak=bAsks(b),payload=Object.assign({id:b.id,name:b.name,cols:b.cols,rows:b.rows,pages:b.pages.map(p=>p.map(r=>r?Object.assign({i:r.i,k:r.k},r.w?{w:1}:{}):null))},ak.length?{asks:ak}:{},(b.loose||[]).length?{loose:b.loose.map(r=>({i:r.i,k:r.k}))}:{},b.nr?{nr:1}:{},b.ns?{ns:1}:{});
       const sig=vis+JSON.stringify(payload);if(SYNCED[b.id]===sig)continue;
       try{await api('sync',{binder:payload,vis});SYNCED[b.id]=sig}catch(e){if(vis!=='private')toast("Couldn't update your shared binder: "+e.message);break}}},1200)}
 
@@ -904,7 +908,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const curB=()=>BD.binders.find(b=>b.id===BD.cur)||null;
 let _byId=null,_byIdN=-1;
 function cardById(i){const n=DATA.cards.length+DATA.jp.length;if(!_byId||_byIdN!==n){_byId=new Map();DATA.cards.forEach(c=>_byId.set(c.i,c));DATA.jp.forEach(c=>_byId.set(c.i,c));_byIdN=n}return _byId.get(i)}
-const ownVal=r=>r&&!r.w?refVal(r):0,wishVal=r=>r&&r.w?refVal(r):0;
+const ownVal=r=>r&&!r.w?refVal(r):0,wishVal=r=>r&&r.w?refVal(r):0,looseVal=b=>(b.loose||[]).reduce((s,r)=>s+ownVal(r),0);
 const refVal=r=>{const c=r&&cardById(r.i);return c&&c.v[r.k]?c.v[r.k][0]:0};
 const pocketsPer=b=>b.cols*b.rows;
 function newPage(b){return Array(pocketsPer(b)).fill(null)}
@@ -957,9 +961,13 @@ async function bEnsureData(){
   status('')}
 
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function bBinderTotal(b){let t=0;for(const p of b.pages)for(const r of p){if(!r)continue;if(!cardById(r.i))return null;t+=ownVal(r)}return t}
+function bBinderTotal(b){let t=0;for(const p of b.pages.concat([b.loose||[]]))for(const r of p){if(!r)continue;if(!cardById(r.i))return null;t+=ownVal(r)}return t}
 function bSnap(){let ch=false;const d=todayStr();for(const b of BD.binders){const t=bBinderTotal(b);if(t===null||!(t>0))continue;const h=BD.hist[b.id]=BD.hist[b.id]||[];const last=h[h.length-1];
   if(last&&last[0]===d){if(last[1]!==t){last[1]=t;ch=true}}else{h.push([d,t]);if(h.length>400)h.shift();ch=true}}if(ch)bSave()}
+function bTrendParts(b){const h=(BD.hist[b.id]||[]);if(h.length<2)return {amt:'',line:''};
+  const pts=h.slice(-30),diff=pts[pts.length-1][1]-pts[0][1],lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1])),span=(hi-lo)||1;
+  const path=pts.map((p,i)=>(i*(280/Math.max(1,pts.length-1))).toFixed(1)+','+(22-((p[1]-lo)/span)*19).toFixed(1)).join(' '),col=diff>=0?'#4ade80':'#f87171';
+  return {amt:`<span class="tamt" style="color:${col}">${diff>=0?'▲':'▼'} ${money(Math.abs(diff))}</span>`,line:`<svg class="tline" viewBox="0 0 280 24" preserveAspectRatio="none"><polyline points="${path}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/></svg>`}}
 function bTrend(b,cur){const h=(BD.hist[b.id]||[]);if(h.length<2)return '';
   const pts=h.slice(-30),first=pts[0],last=pts[pts.length-1],diff=last[1]-first[1];
   const lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1])),span=(hi-lo)||1;
@@ -984,10 +992,10 @@ async function bRender0(load){
   const b=curB()||BD.binders[0];BD.cur=b.id;
   if(BD.page>=b.pages.length)BD.page=b.pages.length-1;if(BD.page<0)BD.page=0;
   const pg=b.pages[BD.page];
-  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
+  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0)+looseVal(b),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
   v.innerHTML=`<div class="row" style="align-items:center"><select id="bsel">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="chip" id="bnew" aria-label="New binder">＋</button><button class="chip" id="bmore" aria-label="More">⋯</button></div>
-  <div class="bsm" style="flex-direction:column;text-align:center;gap:8px"><div><div class="big">${money(tv)}</div><div class="sub">Page ${m0(pv)}</div></div><button class="chip" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button></div>${bTrend(b,tv)}${bRxLine(b)}
-  ${BD.sel?'<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">Moving a card: tap the pocket to move it to. <button class="chip" id="bcancel">Cancel</button></p>':''}
+  ${(()=>{const tp=bTrendParts(b),rx=bRxTxt(b),nl=(b.loose||[]).length;return `<div class="bsm bsm2"><div class="bsl"><div class="big">${money(tv)} ${tp.amt}</div><div class="sub">Page ${m0(pv)}${rx?' · '+rx:''}</div></div><div class="bsr"><button class="chip sm" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button><button class="chip sm" id="bunsort">📦 Unsorted (${nl})</button></div>${tp.line}</div>`})()}
+  ${BD.sel?`<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">${BD.sel.u!==undefined?'Placing a card from Unsorted: tap a pocket.':'Moving a card: tap the pocket to move it to.'} <button class="chip" id="bcancel">Cancel</button></p>`:''}
   <div class="bgrid wide" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{
     const c=r&&cardById(r.i);
     if(!r){if(!isAsk(b,BD.page,i))return `<button class="pk" data-i="${i}">＋</button>`;const n=SG.sugg.filter(x=>x.bid===b.id&&x.p===BD.page&&x.s===i).length;return `<button class="pk ask" data-i="${i}" aria-label="Asking for suggestions">❓${n?`<span class="sgn">${n}</span>`:''}</button>`}
@@ -998,12 +1006,13 @@ async function bRender0(load){
   <button class="btn" id="bfill" style="margin-top:6px">📷 Scan a photo to fill this page</button>`;
   $('#bsel').onchange=e=>{BD.cur=e.target.value;BD.page=0;BD.sel=null;bSave();bRender()};
   $('#bnew').onclick=bNewDlg;
-  $('#bvis').onclick=()=>bVisDlg(b);
+  $('#bvis').onclick=()=>bVisDlg(b);$('#bunsort').onclick=()=>bUnsorted(b);
   $('#bmore').onclick=()=>{
-    modal(`<h3>${esc(b.name)}</h3><button class="btn alt mbtn" id="m1">Rename binder</button><button class="btn alt mbtn" id="mvis">👁 Who can see this: ${visLabel(b.vis||'private')}</button><button class="btn alt mbtn" id="mshare">🔗 Share binder link</button><button class="btn alt mbtn" id="mrx">🔥 Reactions: ${b.nr?'off':'on'}</button><button class="btn alt mbtn" id="msgg">❓ Suggestions: ${b.ns?'off':'on'}</button><button class="btn alt mbtn" id="mmv"${b.pages.length<2?' disabled style="opacity:.4"':''}>↔ Move this page</button><button class="btn alt mbtn" id="m5"${b.pages.length<2?' disabled style="opacity:.4"':''}>Delete this page</button><button class="btn mbtn" id="m6" style="background:#a84444;color:#fff">Delete binder</button><button class="btn alt mbtn" id="m0">Close</button>`);
+    modal(`<h3>${esc(b.name)}</h3><button class="btn alt mbtn" id="m1">Rename binder</button><button class="btn alt mbtn" id="mvis">👁 Who can see this: ${visLabel(b.vis||'private')}</button><button class="btn alt mbtn" id="mshare">🔗 Share binder link</button><button class="btn alt mbtn" id="mrx">🔥 Reactions: ${b.nr?'off':'on'}</button><button class="btn alt mbtn" id="msgg">❓ Suggestions: ${b.ns?'off':'on'}</button><button class="btn alt mbtn" id="mtou"${pg.some(r=>r&&!r.w)?'':' disabled style="opacity:.4"'}>📦 Move this page's cards to Unsorted</button><button class="btn alt mbtn" id="mmv"${b.pages.length<2?' disabled style="opacity:.4"':''}>↔ Move this page</button><button class="btn alt mbtn" id="m5"${b.pages.length<2?' disabled style="opacity:.4"':''}>Delete this page</button><button class="btn mbtn" id="m6" style="background:#a84444;color:#fff">Delete binder</button><button class="btn alt mbtn" id="m0">Close</button>`);
     $('#m0').onclick=()=>closeModal();
     $('#mmv').onclick=()=>{if(b.pages.length<2)return;closeModal();setTimeout(()=>bMovePage(b),400)};
     $('#mvis').onclick=()=>bVisDlg(b);
+    $('#mtou').onclick=()=>{const own=pg.map((r,n)=>r&&!r.w?n:-1).filter(n=>n>=0);if(!own.length)return;closeModal();setTimeout(()=>{if(!confirm('Move '+own.length+' card'+(own.length===1?'':'s')+' from this page to Unsorted?'))return;b.loose=(b.loose||[]).concat(own.map(n=>pg[n]));own.forEach(n=>pg[n]=null);bSave();bRender();toast('Moved to Unsorted')},150)};
     $('#mrx').onclick=()=>{b.nr=b.nr?0:1;bSave();closeModal();toast(b.nr?'Reactions turned off for this binder':'Reactions turned on');bRender()};
     $('#msgg').onclick=()=>{b.ns=b.ns?0:1;bSave();closeModal();toast(b.ns?'Suggestions turned off for this binder':'Suggestions turned on');bRender()};
     $('#mshare').onclick=()=>{if(ACC.handle&&b.vis&&b.vis!=='private'){closeModal();setTimeout(()=>shareUrl(binderLink(ACC.handle,b.id),b.name+' on Binder Buddy'),400)}else bShare(b)};
@@ -1022,6 +1031,24 @@ async function bRender0(load){
   bWireDrag(b);
   if(ACC.handle)sgLoad().then(ch=>{if(ch&&NAV.tab==='binders'&&!($('#modal')&&$('#modal').style.display==='block')&&!BD.sel)bRender0()})}
 
+// ---- Unsorted pile (owned cards not placed in a pocket yet) ----
+function bUnsorted(b,sort){
+  b.loose=b.loose||[];sort=sort||BD.usort||'v';BD.usort=sort;
+  const L=b.loose.map((r,n)=>({r,n,c:cardById(r.i)})).filter(x=>x.c);
+  L.sort(sort==='n'?(x,y)=>x.c.name.localeCompare(y.c.name):sort==='r'?(x,y)=>y.n-x.n:(x,y)=>ownVal(y.r)-ownVal(x.r));
+  modal(`<h3>📦 Unsorted</h3><p class="mu">${L.length} card${L.length===1?'':'s'} · ${money(looseVal(b))} · cards in <b>${esc(b.name)}</b> you haven't placed yet${b.vis&&b.vis!=='private'?'. Anyone who can see this binder can see these, and use them when suggesting cards for your pockets.':'.'}</p>
+  <div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><button class="btn" id="uadd" style="flex:1">＋ Add cards</button>${L.length>1?`<select id="usort" style="flex:0 0 auto;width:auto">${[['v','By value'],['n','By name'],['r','Newest']].map(([k,t])=>`<option value="${k}"${k===sort?' selected':''}>${t}</option>`).join('')}</select>`:''}</div>
+  ${L.length?`<div class="ugrid">${L.map(x=>`<button class="ut" data-u="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy">${isListed(x.r)?'<span class="lbadge">🏷</span>':''}<span>${money(ownVal(x.r))}</span></button>`).join('')}</div>`:'<p class="mu">Nothing here yet. Add cards you\'ve pulled but haven\'t placed, or use ⋯ → "Move this page\'s cards to Unsorted".</p>'}
+  <button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
+  $('#no').onclick=()=>closeModal();
+  if($('#usort'))$('#usort').onchange=e=>bUnsorted(b,e.target.value);
+  $('#uadd').onclick=()=>{closeModal();setTimeout(()=>tPick((c,k)=>{b.loose.push({i:c.i,k,a:c.v[k]?c.v[k][0]:0});bSave();toast('Added to Unsorted');bRender();setTimeout(()=>bUnsorted(b),450)},()=>bUnsorted(b)),400)};
+  document.querySelectorAll('#modal [data-u]').forEach(el=>el.onclick=()=>{const n=+el.dataset.u,r=b.loose[n],c=cardById(r.i);
+    modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)} · ${esc(r.k)} · ${money(ownVal(r))}</p><button class="btn" id="uplace">📒 Place in binder</button><button class="btn alt" id="ulist" style="margin-top:8px">${isListed(r)?'🏷 Listed · manage lists':'🔄 List for trade or sale'}</button><button class="btn alt" id="urm" style="margin-top:8px">✕ Remove from Unsorted</button><button class="btn alt" id="no" style="margin-top:8px">Back</button>`);
+    $('#no').onclick=()=>bUnsorted(b);
+    $('#uplace').onclick=()=>{BD.sel={u:n};closeModal();bRender();toast('Tap a pocket to place it')};
+    $('#ulist').onclick=()=>{closeModal();setTimeout(()=>tListDlg(r,c),450)};
+    $('#urm').onclick=()=>{b.loose.splice(n,1);bSave();bRender();bUnsorted(b);toast('Removed')}})}
 function bAskStart(b,i){
   if(!ACC.handle){toast('Sign in on the Friends tab to ask for suggestions');return}
   if(!b.vis||b.vis==='private'){modal(`<h3>❓ Ask what goes here</h3><p class="mu">This binder is private, so no one can see it to suggest a card. Share it with friends or make it public first.</p><button class="btn" id="aok">Choose who can see it</button><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);$('#no').onclick=()=>closeModal();$('#aok').onclick=()=>bVisDlg(b);return}
@@ -1061,6 +1088,9 @@ function bNewDlg(){
   $('#ok').onclick=()=>{const n=$('#bn').value.trim()||'My binder';const [cols,rows]=lay.split('x').map(Number);const b={id:uid(),name:n,cols,rows,pages:[]};b.pages.push(newPage(b));BD.binders.push(b);BD.cur=b.id;BD.page=0;bSave();closeModal();bRender()}}
 
 function bPocket(b,i){
+  if(BD.sel&&BD.sel.u!==undefined){ // place from Unsorted (a filled pocket's card goes back to the pile)
+    const L=b.loose||[],r0=L[BD.sel.u];BD.sel=null;if(!r0){bRender();return}
+    const old=b.pages[BD.page][i];L.splice(L.indexOf(r0),1);if(old&&!old.w)L.push(old);b.pages[BD.page][i]=r0;b.loose=L;bSave();bRender();toast('Placed in your binder');return}
   if(BD.sel){ // move/swap
     const from=BD.sel;const src=b.pages[from.p];const dst=b.pages[BD.page];
     const t=src[from.i];src[from.i]=dst[i];dst[i]=t;BD.sel=null;bSave();bRender();return}
@@ -1083,11 +1113,13 @@ function bPocket(b,i){
   $('#rm').onclick=()=>{b.pages[BD.page][i]=null;bSave();closeModal();bRender()}}
 
 async function bPicker(b,i){
-  modal(`<h3>Add a card</h3><button class="chip sm" id="bask" style="margin:0 0 10px">❓ Ask others what goes here</button><div class="cams"><label class="btn" for="bsc">📷 Scan card</label><label class="btn alt" for="bsc2">🖼️ Photo</label></div><input id="bsc" class="pick" type="file" accept="image/*" capture="environment"><input id="bsc2" class="pick" type="file" accept="image/*"><input id="bq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)" style="width:100%"><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="bwish"> Add as wishlist (I don't own it yet)</label><p class="mu" id="bpmsg">Loading cards…</p><div id="bpres"></div><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
+  const LS=(b.loose||[]).map((r,n)=>({r,n,c:cardById(r.i)})).filter(x=>x.c).sort((x,y)=>ownVal(y.r)-ownVal(x.r));
+  modal(`<h3>Add a card</h3><button class="chip sm" id="bask" style="margin:0 0 10px">❓ Ask others what goes here</button>${LS.length?`<div class="mu" style="font-weight:700;margin:2px 0 4px">📦 From Unsorted (${LS.length})</div><div class="urow">${LS.map(x=>`<button class="ut" data-ul="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${m0(ownVal(x.r))}</span></button>`).join('')}</div><div class="mu" style="font-weight:700;margin:10px 0 4px">Or add a new card</div>`:''}<div class="cams"><label class="btn" for="bsc">📷 Scan card</label><label class="btn alt" for="bsc2">🖼️ Photo</label></div><input id="bsc" class="pick" type="file" accept="image/*" capture="environment"><input id="bsc2" class="pick" type="file" accept="image/*"><input id="bq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)" style="width:100%"><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="bwish"> Add as wishlist (I don't own it yet)</label><p class="mu" id="bpmsg">Loading cards…</p><div id="bpres"></div><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
   $('#no').onclick=()=>closeModal();
   for(const id of ['#bsc','#bsc2']){const f=$(id);f.onchange=()=>{const file=f.files[0];f.value='';if(file)bScanPocket(b,i,file)}}
   $('#bwish').checked=BD.wish;$('#bwish').onchange=e=>{BD.wish=e.target.checked};
   $('#bask').onclick=()=>bAskStart(b,i);
+  document.querySelectorAll('#modal [data-ul]').forEach(el=>el.onclick=()=>{const r=b.loose[+el.dataset.ul];b.loose.splice(+el.dataset.ul,1);b.pages[BD.page][i]=r;bSave();closeModal();bRender();toast('Placed in your binder')});
   let pl='en',list=[],t=null,shown=40;
   try{await loadData()}catch(e){$('#bpmsg').textContent=e.message;return}
   $('#bpmsg').textContent='Type a name to search.';
@@ -2012,27 +2044,37 @@ function rxWire(g){const bar=$('#rxbar');if(!bar)return;
     flip(on);
     try{await api('react',{owner:g.owner,id:FV.id,k,on});if(on&&k==='trade')toast(g.rel==='friend'?'@'+g.owner+' will see you want to trade':'Sent. Add @'+g.owner+' as a friend to make an offer.')}
     catch(e){flip(!on);toast(e.message)}})}
-function sgSuggest(g,p,s){
+function fvLoose(g){const L=(g.data.loose||[]).map(r=>({r,c:cardById(r.i)})).filter(x=>x.c).sort((x,y)=>ownVal(y.r)-ownVal(x.r));
+  modal(`<h3>📦 @${esc(g.owner)}'s Unsorted</h3><p class="mu">${L.length} card${L.length===1?'':'s'} in ${esc(g.name)} not placed in a pocket yet.</p><div class="ugrid">${L.map((x,n)=>`<button class="ut" data-fl="${n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${money(ownVal(x.r))}</span></button>`).join('')}</div><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
+  $('#no').onclick=()=>closeModal();
+  document.querySelectorAll('#modal [data-fl]').forEach(el=>el.onclick=()=>{const x=L[+el.dataset.fl];closeModal();setTimeout(()=>fvCardMenu(g.owner,x.r.i,x.r.k,0,g.rel),400)})}
+function sgSuggest(g,p,s,all){
   if(!ACC.handle){toast('Sign in on the Friends tab to suggest a card');return}
-  tPick((c,k)=>{const x={p,s,i:c.i};
+  const LS=(g.data.loose||[]).map(r=>({r,c:cardById(r.i)})).filter(x=>x.c).sort((x,y)=>ownVal(y.r)-ownVal(x.r));
+  if(LS.length&&!all){
+    modal(`<h3>Suggest a card for this pocket</h3><div class="mu" style="font-weight:700;margin:2px 0 4px">📦 From @${esc(g.owner)}'s Unsorted (${LS.length})</div><p class="mu" style="margin:0 0 6px">Cards they already own. Usually the best pick.</p><div class="ugrid">${LS.map((x,n)=>`<button class="ut" data-sl="${n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${money(ownVal(x.r))}</span></button>`).join('')}</div><button class="btn alt" id="sgall" style="margin-top:10px">🔎 Search all cards instead</button><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
+    $('#no').onclick=()=>closeModal();$('#sgall').onclick=()=>{closeModal();setTimeout(()=>sgSuggest(g,p,s,true),400)};
+    document.querySelectorAll('#modal [data-sl]').forEach(el=>el.onclick=()=>{const x=LS[+el.dataset.sl];sgConfirm(g,p,s,x.c,x.r.k)});return}
+  tPick((c,k)=>sgConfirm(g,p,s,c,k));
+  const h=$('#modal h3');if(h)h.textContent='Suggest a card for this pocket'}
+function sgConfirm(g,p,s,c,k){{const x={p,s,i:c.i};
     modal(`<h3>Suggest ${esc(c.name)}?</h3><p class="mu">Here's how it would look on @${esc(g.owner)}'s page. They'll get it privately.</p>${sgMini(g.data,x)}<button class="btn" id="sgo" style="margin-top:10px">Send suggestion</button><button class="btn alt" id="sga" style="margin-top:8px">Pick another card</button><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
     $('#no').onclick=()=>closeModal();$('#sga').onclick=()=>{closeModal();setTimeout(()=>sgSuggest(g,p,s),400)};
-    $('#sgo').onclick=async()=>{try{await api('suggest',{owner:g.owner,id:FV.id,p,s,i:c.i,k});(g.mySugg=g.mySugg||[]).push({p,s,i:c.i});closeModal();toast('Suggestion sent to @'+g.owner);fvRender()}catch(e){toast(e.message)}}});
-  const h=$('#modal h3');if(h)h.textContent='Suggest a card for this pocket'}
+    $('#sgo').onclick=async()=>{try{await api('suggest',{owner:g.owner,id:FV.id,p,s,i:c.i,k});(g.mySugg=g.mySugg||[]).push({p,s,i:c.i});closeModal();toast('Suggestion sent to @'+g.owner);fvRender()}catch(e){toast(e.message)}}}}
 async function fvBinder(my){
   const el=fvEl(),key=FV.owner+'/'+FV.id;
   if(!(FVC.g&&FVC.key===key&&Date.now()-FVC.t<30000)){
     el.innerHTML='<p class="mu">Loading…</p>';
     try{const g=await api('get_binder',{owner:FV.owner,id:FV.id});await loadData();
-      if(g.data.pages.some(p=>p.some(r=>r&&!cardById(r.i)))&&!DATA.jp.length){try{await loadJP()}catch(e){}}
+      if(g.data.pages.concat([g.data.loose||[]]).some(p=>p.some(r=>r&&!cardById(r.i)))&&!DATA.jp.length){try{await loadJP()}catch(e){}}
       FVC.key=key;FVC.g=g;FVC.t=Date.now()}
     catch(e){if(my!==FV.rid)return;fvErr(e.message);return}
     if(my!==FV.rid)return}
   const g=FVC.g,b=g.data,idx=Math.min(Math.max(FV.page,0),b.pages.length-1),pg=b.pages[idx];FV.page=idx;
-  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0);
+  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0)+looseVal(b),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0);
   const cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
   el.innerHTML=`<div style="display:flex;align-items:center;gap:10px;min-width:0"><button class="chip" id="fvback" style="flex:0 0 auto">← Back</button><div style="min-width:0;display:flex;align-items:baseline;gap:6px;flex:1"><h3 style="margin:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</h3><span class="mu" style="flex:0 0 auto;white-space:nowrap">· @${esc(g.owner)}</span></div></div>${g.owner!==ACC.handle&&g.rel==='none'?`<div class="row" style="margin:6px 0"><button class="chip sm" id="fvprof">➕ Add @${esc(g.owner)} as a friend</button></div>`:''}
-  <p class="btot"><b>Page ${money(pv)}</b> · Binder ${money(tv)} · ${cnt} card${cnt===1?'':'s'}${wc?`<br><span>♡ Wishlist ${money(wl)} · ${wc} card${wc===1?'':'s'}</span>`:''}</p>
+  <p class="btot"><b>Page ${money(pv)}</b> · Binder ${money(tv)} · ${cnt} card${cnt===1?'':'s'}${wc?`<br><span>♡ Wishlist ${money(wl)} · ${wc} card${wc===1?'':'s'}</span>`:''}</p>${(b.loose||[]).length?`<div style="text-align:center;margin:-2px 0 6px"><button class="chip sm" id="fvloose">📦 Unsorted (${b.loose.length})</button></div>`:''}
   <div class="bgrid wide" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{
     const c=r&&cardById(r.i);
     if(!r){if(b.ns||!(b.asks||[]).includes(idx+':'+i))return '<div class="pk" style="cursor:default"></div>';const sent=(g.mySugg||[]).some(z=>z.p===idx&&z.s===i);return `<button class="pk ask" data-ask="${i}" aria-label="Suggest a card for this pocket">❓${sent?'<span class="sgn">✓</span>':''}</button>`}
@@ -2043,7 +2085,7 @@ async function fvBinder(my){
   ${b.nr?'':rxBar(g)}
   <p class="hint">♡ = looking for this card${(b.asks||[]).length&&!b.ns?' · ❓ = tap to suggest a card':''} · ⚠ = uncertain</p>
   <button class="btn alt" id="fvcopy">Save a copy to my binders</button><button class="btn alt" id="fvlink" style="margin-top:8px">🔗 Share link to this binder</button>`;
-  $('#fvback').onclick=fvBack;rxWire(g);
+  $('#fvback').onclick=fvBack;rxWire(g);if($('#fvloose'))$('#fvloose').onclick=()=>fvLoose(g);
   document.querySelectorAll('#friendsView .pk.ask[data-ask]').forEach(btn=>btn.onclick=()=>sgSuggest(g,idx,+btn.dataset.ask));
   $('#fbprev').onclick=()=>{FV.page--;fvRender()};$('#fbnext').onclick=()=>{FV.page++;fvRender()};
   $('#fvlink').onclick=()=>shareUrl(binderLink(g.owner,FV.id),g.name+' on Binder Buddy');
