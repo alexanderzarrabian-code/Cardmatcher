@@ -162,6 +162,8 @@ details.fold[open]>summary{border-color:var(--line)!important}details.fold[open]
 .ofsec>summary .mu{font-weight:700;font-size:14px;margin-left:auto}.ofsec>summary{font-size:16px!important}.ofsec>summary::after{font-size:18px;color:var(--ac)!important}.ofsec .foldbody{padding-top:8px}
 .ofcash{display:flex;gap:10px;margin:10px 0}.ofcash label{flex:1;display:flex;align-items:center;gap:6px;color:var(--mu);font-weight:700;font-size:14px;white-space:nowrap}.ofcash input{flex:1;min-width:0;width:100%;text-align:center;padding:9px 6px}
 .ofsend{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:5;padding:8px 0;background:linear-gradient(transparent,var(--bg) 30%)}
+.scrl{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}details.match>.foldbody{overflow-y:auto;overscroll-behavior:contain}
+#flist .frow[hidden]{display:none}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -627,7 +629,7 @@ function matchPanel(){
   const tile=(c,kind,x)=>{const n=MX.push({kind,x});return `<button class="tl hot" data-mx="${n-1}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:6px 8px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:38px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><span class="mu">›</span></button>`};
   const haveRows=m.have.map(x=>{const c=cardById(x.i);return c?tile(c,'have',x):''}).join('');
   const wantRows=m.want.map(e=>{const c=cardById(e.i);return c?tile(c,'want',e):''}).join('');
-  return `<details class="fold match" open><summary>🎯 Matches <span class="mu">(${n})</span>${matchNew()?' <span class="bell">🔔 '+matchNew()+' new</span>':''}</summary><div class="foldbody">${m.have.length?`<h4 class="mh">👥 Friends have cards you want (${m.have.length})</h4>${haveRows}`:''}${m.want.length?`<h4 class="mh">🎁 Friends want cards you have (${m.want.length})</h4>${wantRows}`:''}</div></details>`}
+  return `<details class="fold match"><summary>🎯 Matches <span class="mu">(${n})</span>${matchNew()?' <span class="bell">🔔 '+matchNew()+' new</span>':''}</summary><div class="foldbody">${m.have.length?`<h4 class="mh">👥 Friends have cards you want (${m.have.length})</h4>${haveRows}`:''}${m.want.length?`<h4 class="mh">🎁 Friends want cards you have (${m.want.length})</h4>${wantRows}`:''}</div></details>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mlist]');if(!b)return;const i=+b.dataset.mlist,c=cardById(i);if(!c)return;tListDlg({i,k:(FW.by.get(i)||[]).map(x=>x.k).find(k=>c.v[k])||c.vk[0]},c)});
 
 
@@ -1499,16 +1501,21 @@ async function fvHome(my){
   const inboxRow=`<button class="frow btnrow" id="finbox"><div style="min-width:0"><b>📬 Offers &amp; requests</b><div class="mu">${m.pending?m.pending+' waiting for your reply':'Trade offers and card requests'}</div></div><span>${m.inbox?'<span class="bell">'+m.inbox+' new</span> ':''}<span class="mu">›</span></span></button>`;
   el.innerHTML=`<div class="row" style="align-items:center;justify-content:space-between;margin-top:4px"><h3 style="margin:0">@${esc(m.handle)}</h3><button class="chip" id="facc">Account</button></div>
   ${matchPanel()}
-  ${(m.pending||m.inbox)?inboxRow:''}
+  ${inboxRow}
   ${m.incoming.length?`<h3>Friend requests</h3>${m.incoming.map(h=>`<div class="frow"><b>@${esc(h)}</b><span><button class="chip on" data-acc="${esc(h)}">Accept</button> <button class="chip" data-dec="${esc(h)}">Decline</button></span></div>`).join('')}`:''}
   <div class="row" style="align-items:center;justify-content:space-between;margin:14px 0 8px"><h3 style="margin:0">Your friends</h3><button class="chip" id="faddtog">＋ Add</button></div>
-  ${m.friends.length?m.friends.map(h=>{const nt=FT.items.filter(x=>x.o===h).length,nw=FW.items.filter(x=>x.o===h).length,mm=mc.have.filter(x=>x.o===h).length+mc.want.filter(x=>x.o.includes(h)).length;
+  ${m.friends.length>=3?'<input id="fsearch" type="text" placeholder="Search friends" autocomplete="off" autocapitalize="none" style="margin:0 0 8px;width:100%">':''}
+  <div id="flist" class="scrl">${m.friends.length?m.friends.map(h=>{const nt=FT.items.filter(x=>x.o===h).length,nw=FW.items.filter(x=>x.o===h).length,mm=mc.have.filter(x=>x.o===h).length+mc.want.filter(x=>x.o.includes(h)).length;
     const sub=[nt?nt+' for trade':'',nw?nw+' wanted':''].filter(Boolean).join(' · ')||'Nothing listed yet';
-    return `<button class="frow btnrow" data-open="${esc(h)}" style="padding:11px 12px;gap:12px;margin-bottom:10px"><span style="flex:0 0 38px;height:38px;border-radius:50%;background:var(--ac);color:var(--onac);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px">${esc(h.charAt(0).toUpperCase())}</span><span style="flex:1;min-width:0"><b style="font-size:15.5px;font-weight:800">@${esc(h)}</b><div class="mu" style="font-size:12.5px">${sub}</div></span><span>${mm?`<span class="bell">🎯 ${mm}</span> `:''}<span class="mu">›</span></span></button>`}).join(''):'<p class="mu">No friends yet. Tap ＋ Add and enter a handle.</p>'}
-  ${(m.pending||m.inbox)?'':'<div style="margin-top:14px">'+inboxRow+'</div>'}
+    return `<button class="frow btnrow" data-open="${esc(h)}" style="padding:11px 12px;gap:12px;margin-bottom:10px"><span style="flex:0 0 38px;height:38px;border-radius:50%;background:var(--ac);color:var(--onac);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:17px">${esc(h.charAt(0).toUpperCase())}</span><span style="flex:1;min-width:0"><b style="font-size:15.5px;font-weight:800">@${esc(h)}</b><div class="mu" style="font-size:12.5px">${sub}</div></span><span>${mm?`<span class="bell">🎯 ${mm}</span> `:''}<span class="mu">›</span></span></button>`}).join(''):'<p class="mu">No friends yet. Tap ＋ Add and enter a handle.</p>'}</div>
   <div id="faddbox"${m.friends.length||m.incoming.length?' hidden':''}><div class="row"><input id="fadd" type="text" placeholder="their handle" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn" id="fsend" style="flex:0 0 90px;padding:10px">Send</button></div><p class="mu" id="fmsg" style="min-height:1.2em"></p></div>
   ${m.outgoing.length?`<p class="mu">Waiting on: ${m.outgoing.map(h=>`@${esc(h)} <button class="chip" data-cancel="${esc(h)}">Cancel</button>`).join(' ')}</p>`:''}
 `;
+  const fsz=()=>{const l=$('#flist');if(!l)return;const top=l.getBoundingClientRect().top;l.style.maxHeight=Math.max(190,innerHeight-top-96)+'px'};
+  const msz=()=>{const d=$('#friendsView details.match');if(!d)return;const fb=d.querySelector('.foldbody');if(fb)fb.style.maxHeight=Math.max(160,Math.round(innerHeight*.36))+'px'};
+  msz();fsz();const md=$('#friendsView details.match');if(md)md.addEventListener('toggle',()=>setTimeout(fsz,30));
+  window.onresize=()=>{msz();fsz()};setTimeout(fsz,60);
+  if($('#fsearch'))$('#fsearch').oninput=e=>{const q=e.target.value.trim().toLowerCase().replace(/^@/,'');let n=0;document.querySelectorAll('#flist [data-open]').forEach(r=>{const ok=!q||r.dataset.open.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});let e0=$('#fnone');if(!n){if(!e0){e0=document.createElement('p');e0.id='fnone';e0.className='mu';e0.textContent='No friends match.';$('#flist').appendChild(e0)}}else if(e0)e0.remove()};
   $('#facc').onclick=acctMenu;$('#finbox').onclick=()=>fvGo('inbox');$('#faddtog').onclick=()=>{const bx=$('#faddbox');bx.hidden=!bx.hidden;if(!bx.hidden)$('#fadd').focus()};
   const act=async(a,body,msg)=>{try{await api(a,body);if(msg)toast(msg)}catch(e){toast(e.message)}fvRender()};
   document.querySelectorAll('#friendsView [data-acc]').forEach(b=>b.onclick=()=>act('friend_accept',{from:b.dataset.acc},'You and @'+b.dataset.acc+' are friends'));
