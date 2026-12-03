@@ -171,6 +171,8 @@ try{themeApply()}catch(e){}
 <div class="banner"><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><button id="setbtn" aria-label="Settings" title="Settings">⚙️</button><button id="msgbtn" aria-label="Inbox" title="Inbox">💬</button><h1>Binder Buddy</h1></div>
 <div class="tabs"><button class="tab on" data-tab="binders">📒 Binders</button><button class="tab" data-tab="find">📷 Scan</button><button class="tab" data-tab="trade">🔄 Trade</button><button class="tab" data-tab="friends">👥 Friends</button><button class="tab" data-tab="browse">🌐 Explore</button></div>
 <div id="findView" hidden>
+<div id="sbar" hidden><button class="btn alt" id="snew" style="text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="sbarl" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span style="flex:0 0 auto">🔍 New search</span></button></div>
+<div id="sform">
 <div class="seclbl" style="margin-top:6px">Scan a card</div>
 <div class="cams"><label class="btn" for="file">📷 Take photo</label>
 <input id="file" class="pick" type="file" accept="image/*" capture="environment">
@@ -188,6 +190,7 @@ try{themeApply()}catch(e){}
 <div class="row"><input id="bname" type="text" placeholder="Pokémon name (optional)"></div>
 <div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip on" data-bs="hi">Price ↓</button><button class="chip" data-bs="lo">Price ↑</button><label style="margin-left:6px"><input type="checkbox" id="binc"> include uncertain</label></div>
 <button class="btn alt" id="bgo">Show cards</button></details>
+</div>
 <p class="mu" id="status"></p>
 <details class="mu" id="dbgbox" style="display:none"><summary>What the scanner saw</summary><div id="dbgimg"></div><pre id="dbgtxt" style="white-space:pre-wrap;font-size:12px"></pre></details>
 <div id="out"></div>
@@ -366,6 +369,7 @@ function browseRun(){
 function browseDraw(lo,hi,keep){
   const rng=(lo===0&&hi===Infinity?'at any price':hi===Infinity?'over '+money(lo):lo?money(lo)+' to '+money(hi):'up to '+money(hi));
   const L=ftFirst(fApply(B.items,B.f));
+  sCollapse('Filter results');
   if(!keep||!$('#bfbar')){$('#out').innerHTML='<h3 id="bh"></h3><div id="bfbar"></div><div id="bres"></div>'}
   fRender($('#bfbar'),B.f,B.items,()=>{B.shown=60;browseDraw(lo,hi,true)});
   if(!keep&&$('#bfbar .fbar'))$('#bfbar .fbar').open=true;
@@ -455,6 +459,7 @@ $('#go').onclick=async()=>{
 const snip=c=>{const a=c.vk.map(k=>c.v[k][0]).filter(x=>x>0);if(!a.length)return'<span class="mu">no price</span>';const lo=Math.min(...a),hi=Math.max(...a),bad=c.vk.some(k=>shaky(c,k));return `<span class="tag">${lo===hi?money(lo):money(lo)+' – '+money(hi)}</span>${bad?' <span class="warn">⚠ uncertain</span>':''}`};
 const topPrice=c=>Math.max(0,...c.vk.map(k=>c.v[k][0]));
 function picker(){
+  sCollapse((($('#name').value||'').trim()||'Matches'));
   S.card=null;if(!S.pshow)S.pshow=80;
   const L=S.list.slice();if(S.psort)L.sort((a,b)=>S.psort==='hi'?topPrice(b)-topPrice(a):topPrice(a)-topPrice(b));
   S.shownList=L;
@@ -465,8 +470,11 @@ function picker(){
 
 function pick(c){S.f={};S.card=c;S.v=c.vk[0];if(S.list.length>1&&!(history.state&&history.state.pick))try{history.pushState({tab:'find',pick:1},'')}catch(e){}render()}
 
+function sCollapse(label){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;const was=f.hidden;f.hidden=true;b.hidden=false;$('#sbarl').textContent=label;if(!was)window.scrollTo(0,0)}
+function sExpand(){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;f.hidden=false;b.hidden=true;$('#out').innerHTML='';const st=$('#status');if(st)st.textContent='';window.scrollTo(0,0)}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#snew'))sExpand()});
 function render(){
-  const c=S.card,v=c.v[S.v],p=v[0];
+  const c=S.card,v=c.v[S.v],p=v[0];sCollapse(c.name);
   S.budget=p;
   $('#out').innerHTML=`${S.list.length>1?'<button class="chip" id="back">← Back to matches</button>':''}
   <div class="hero"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div><div class="mu"><b>Near Mint · ${esc(S.v)}</b> · TCGplayer market</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}<div class="mu">Low ${v[1]!=null?money(v[1]):'n/a'} · as of ${esc(asOf())} · <a href="${esc(link(c,S.v))}" target="_blank" rel="noopener">TCGplayer ↗</a></div></div></div>
