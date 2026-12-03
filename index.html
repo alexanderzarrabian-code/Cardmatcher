@@ -499,8 +499,9 @@ function draw(){
   fRender($('#fbar'),S.f,S.alts,()=>{S.shown=60;draw()});
   a.sort(s==='lo'?(x,y)=>x.a-y.a:s==='hi'?(x,y)=>y.a-x.a:s==='az'?(x,y)=>x.c.name.localeCompare(y.c.name):(x,y)=>Math.abs(x.a-T)-Math.abs(y.a-T));
   WS_CUR=myWishSet();a.splice(0,a.length,...ftFirst(a));const nf=FT.by.size?FT.nf:0;
+  {const tail=a.splice(nf),w1=tail.filter(x=>WS_CUR.has(x.c.i));a.push(...w1,...tail.filter(x=>!WS_CUR.has(x.c.i)));var nw=w1.length}
   $('#h').textContent=`${a.length}${a.length!==S.alts.length?' of '+S.alts.length:''} cards from ${money(S.lo)} to ${money(S.hi)} (Near Mint market price)`;
-  $('#sim').innerHTML=a.slice(0,S.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 On your friends\' lists ('+nf+')</div>':'')+(nf&&n===nf?'<div class="gh">Other cards</div>':'')+`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div><span class="chip sm wl${wlOn(x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" style="display:block;margin-top:8px;text-align:center">${wlOn(x.c.i)?'♥ On wishlist':'♡ Add to wishlist'}</span></a>`).join('')||'<p class="mu">No cards in this range. Try a wider range.</p>';
+  $('#sim').innerHTML=a.slice(0,S.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 On your friends\' lists ('+nf+')</div>':'')+(nw&&n===nf?'<div class="gh">♥ On your wishlist ('+nw+')</div>':'')+((nf||nw)&&n===nf+nw?'<div class="gh">Other cards</div>':'')+`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div><span class="chip sm wl${wlOn(x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" style="display:block;margin-top:8px;text-align:center">${wlOn(x.c.i)?'♥ On wishlist':'♡ Add to wishlist'}</span></a>`).join('')||'<p class="mu">No cards in this range. Try a wider range.</p>';
   const left=a.length-S.shown;
   $('#more').hidden=left<=0;$('#more').textContent=`Show more (${left} left)`;WS_CUR=null}
 
@@ -1146,7 +1147,7 @@ function tResults(){
 // generic card picker (search by name, pick a printing)
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wl]');if(!b)return;
   e.preventDefault();e.stopPropagation();
-  const [i,k]=b.dataset.wl.split('|');const n=T.wish.findIndex(w=>w.i===i);
+  const [i0,k]=b.dataset.wl.split('|'),i=isNaN(+i0)?i0:+i0;const n=T.wish.findIndex(w=>w.i===i);
   if(n>=0)T.wish.splice(n,1);else T.wish.push({i,k});
   tSave();const on=n<0;b.classList.toggle('on',on);b.textContent=on?'♥ On wishlist':'♡ Add to wishlist';
   toast(on?'Added to your wishlist':'Removed from wishlist')},true);
