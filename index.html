@@ -109,7 +109,7 @@ details.fold{margin:10px 0}details.fold>summary{cursor:pointer;font-weight:800;f
 .mb{max-width:82%;padding:8px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);align-self:flex-start;word-wrap:break-word;overflow-wrap:anywhere}
 .mb.me{align-self:flex-end;background:var(--ac);color:var(--onac);border-color:transparent}
 .mb small{display:block;opacity:.65;font-size:11px;margin-top:2px}
-.seclbl{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:22px 2px 8px}
+.fbarx>details.fbar>summary{display:none}.fbarx>details.fbar>.fgrid{margin-top:0}.seclbl{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:22px 2px 8px}
 .bsm{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0 6px}
 .bsm .big{font-size:22px;font-weight:800;line-height:1.1}.bsm .sub{font-size:12.5px;color:var(--mu);margin-top:2px}
 .bnav{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 6px}
@@ -181,7 +181,7 @@ try{themeApply()}catch(e){}
 <div class="seclbl">Or search by name</div>
 <div class="row"><input id="name" type="text" placeholder="Card name"><input id="num" type="text" placeholder="e.g. 4/102"></div>
 <button class="btn alt" id="go">Find price &amp; alternatives</button>
-<details class="fold" id="fopt"><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
+<details class="fold" id="fopt"><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
 <div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div></div></details>
 <div class="seclbl">Or browse</div>
 <details class="mu" id="browse" style="margin-top:0"><summary class="bsum">🔎 Search by filters <span class="mu">set, rarity, type, price</span></summary>
@@ -370,7 +370,7 @@ function browseDraw(lo,hi,keep){
   const rng=(lo===0&&hi===Infinity?'at any price':hi===Infinity?'over '+money(lo):lo?money(lo)+' to '+money(hi):'up to '+money(hi));
   const L=ftFirst(fApply(B.items,B.f));
   sCollapse('Filter results');
-  if(!keep||!$('#bfbar')){$('#out').innerHTML='<h3 id="bh"></h3><div id="bfbar"></div><div id="bres"></div>'}
+  if(!keep||!$('#bfbar')){(sOptsHome(),$('#out')).innerHTML='<h3 id="bh"></h3><div id="bfbar"></div><div id="bres"></div>'}
   fRender($('#bfbar'),B.f,B.items,()=>{B.shown=60;browseDraw(lo,hi,true)});
   if(!keep&&$('#bfbar .fbar'))$('#bfbar .fbar').open=true;
   $('#bh').textContent=`${L.length}${L.length!==B.items.length?' of '+B.items.length:''} cards ${rng} (Near Mint market price)`;
@@ -451,7 +451,7 @@ $('#go').onclick=async()=>{
     if(!list.length&&n.split(/\s+/).filter(Boolean).length>1){const ws=n.split(/\s+/).filter(Boolean);
       for(let k=ws.length-1;k>=1&&!list.length;k--){const t=search(ws.slice(0,k).join(' '),nn,sc);if(t.length){list=t;fb=`No exact match for "${n}". Showing all "${ws.slice(0,k).join(' ')}" cards instead. Promo cards are often filed under their own set (like "Scarlet & Violet Promo Cards"), so try scrolling for the right one.`}}}
     S.list=list;S.pshow=80;
-    if(!list.length){status(`No cards found for "${[n,nn].filter(Boolean).join(' ')}". Try fewer words or just the name.`+(note?' '+note:''));$('#out').innerHTML='';return}
+    if(!list.length){status(`No cards found for "${[n,nn].filter(Boolean).join(' ')}". Try fewer words or just the name.`+(note?' '+note:''));(sOptsHome(),$('#out')).innerHTML='';return}
     list.length===1?pick(list[0]):picker();
     if(fb)status(fb);else if(note)status(note);
   }catch(err){status(err.message)}};
@@ -463,33 +463,35 @@ function picker(){
   S.card=null;if(!S.pshow)S.pshow=80;
   const L=S.list.slice();if(S.psort)L.sort((a,b)=>S.psort==='hi'?topPrice(b)-topPrice(a):topPrice(a)-topPrice(b));
   S.shownList=L;
-  $('#out').innerHTML=`<h3>Which one is yours? (${L.length} matches${L.length>S.pshow?', showing '+S.pshow:''})</h3><div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip${!S.psort?' on':''}" data-ps="">Best match</button><button class="chip${S.psort==='hi'?' on':''}" data-ps="hi">Price ↓</button><button class="chip${S.psort==='lo'?' on':''}" data-ps="lo">Price ↑</button></div><div class="grid">${L.slice(0,S.pshow).map((c,i)=>`<button class="item" data-i="${i}"><img src="${esc(c.img)}" loading="lazy" alt=""><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.year?' ('+esc(c.year)+')':''}${c.lang==='jp'?'<span class="lang">JP</span>':''}<br>#${esc(c.number)} · ${esc(c.rarity)}</div><div>${snip(c)}</div></button>`).join('')}</div>${L.length>S.pshow?'<button class="btn" id="pmore" style="margin-top:10px">Show more</button>':''}`;
+  (sOptsHome(),$('#out')).innerHTML=`<h3>Which one is yours? (${L.length} matches${L.length>S.pshow?', showing '+S.pshow:''})</h3><div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip${!S.psort?' on':''}" data-ps="">Best match</button><button class="chip${S.psort==='hi'?' on':''}" data-ps="hi">Price ↓</button><button class="chip${S.psort==='lo'?' on':''}" data-ps="lo">Price ↑</button></div><div class="grid">${L.slice(0,S.pshow).map((c,i)=>`<button class="item" data-i="${i}"><img src="${esc(c.img)}" loading="lazy" alt=""><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.year?' ('+esc(c.year)+')':''}${c.lang==='jp'?'<span class="lang">JP</span>':''}<br>#${esc(c.number)} · ${esc(c.rarity)}</div><div>${snip(c)}</div></button>`).join('')}</div>${L.length>S.pshow?'<button class="btn" id="pmore" style="margin-top:10px">Show more</button>':''}`;
   document.querySelectorAll('#out .item').forEach(b=>b.onclick=()=>pick(S.shownList[b.dataset.i]));
   if($('#pmore'))$('#pmore').onclick=()=>{S.pshow+=80;picker()};
   document.querySelectorAll('#out .chip[data-ps]').forEach(b=>b.onclick=()=>{S.psort=b.dataset.ps;picker()});}
 
 function pick(c){S.f={};S.card=c;S.v=c.vk[0];if(S.list.length>1&&!(history.state&&history.state.pick))try{history.pushState({tab:'find',pick:1},'')}catch(e){}render()}
 
+function sOptsHome(){const o=$('#sopts'),h=$('#fopt .foldbody');if(o&&h&&!h.contains(o))h.appendChild(o)}
+function sOptsToFilters(){const o=$('#sopts'),fd=$('#fbar .fbar');if(o&&fd&&!fd.contains(o)){const g=fd.querySelector('.fgrid');fd.insertBefore(o,g||null)}}
 function sCollapse(label){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;const was=f.hidden;f.hidden=true;b.hidden=false;$('#sbarl').textContent=label;if(!was)window.scrollTo(0,0)}
-function sExpand(){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;f.hidden=false;b.hidden=true;$('#out').innerHTML='';const st=$('#status');if(st)st.textContent='';window.scrollTo(0,0)}
+function sExpand(){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;f.hidden=false;b.hidden=true;(sOptsHome(),$('#out')).innerHTML='';const st=$('#status');if(st)st.textContent='';window.scrollTo(0,0)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#snew'))sExpand()});
 function render(){
   const c=S.card,v=c.v[S.v],p=v[0];sCollapse(c.name);
   S.budget=p;
-  $('#out').innerHTML=`${S.list.length>1?'<button class="chip" id="back">← Back to matches</button>':''}
+  (sOptsHome(),$('#out')).innerHTML=`${S.list.length>1?'<button class="chip" id="back">← Back to matches</button>':''}
   <div class="hero"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div><div class="mu"><b>Near Mint · ${esc(S.v)}</b> · TCGplayer market</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}<div class="mu">Low ${v[1]!=null?money(v[1]):'n/a'} · as of ${esc(asOf())} · <a href="${esc(link(c,S.v))}" target="_blank" rel="noopener">TCGplayer ↗</a></div></div></div>
   <div class="chips">${c.vk.map(k=>`<button class="chip" data-v="${esc(k)}" style="${k===S.v?'border-color:var(--ac);color:var(--ac)':''}">${esc(k)} · NM ${money(mk(c,k))}${shaky(c,k)?' ⚠':''}</button>`).join('')}<button class="chip" id="hwish"></button></div>
   <div class="panel match" id="frp"></div>
   <details class="fold" open id="rfold"><summary><span id="h"></span></summary><div class="foldbody">
-  <div class="row mu">Sort <select id="sort"><option value="near">Closest price</option><option value="lo">Low to high</option><option value="hi">High to low</option><option value="az">A to Z</option></select></div>
-  <div id="fbar"></div>
+  <div class="row mu" style="align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:8px">Sort <select id="sort" style="flex:1;min-width:0"><option value="near">Closest price</option><option value="lo">Low to high</option><option value="hi">High to low</option><option value="az">A to Z</option></select><button class="chip" id="fbtn" style="flex:0 0 auto;white-space:nowrap">⚙ Filters</button></div>
+  <div id="fbar" class="fbarx"></div>
   <div class="grid" id="sim"></div><button class="btn" id="more" style="margin-top:10px" hidden></button></div></details>`;
   if($('#back'))$('#back').onclick=picker;
   document.querySelectorAll('.chip[data-v]').forEach(b=>b.onclick=()=>{S.v=b.dataset.v;render()});
   $('#sort').onchange=draw;$('#more').onclick=()=>{S.shown+=60;draw()};
   const wlab=()=>{const on=T.wish.some(x=>x.i===c.i);const h=$('#hwish');h.className='chip'+(on?' on':'');h.textContent=on?'♥ On wishlist':'♡ Add to wishlist'};wlab();
   $('#hwish').onclick=()=>{const n=T.wish.findIndex(x=>x.i===c.i);if(n>=0)T.wish.splice(n,1);else T.wish.push({i:c.i,k:S.v});tSave();wlab();toast(n>=0?'Removed from wishlist':'Added to your wishlist')};
-  findAlts();draw();fillFriendPanel()}
+  findAlts();draw();sOptsToFilters();fillFriendPanel()}
 
 // ---- Alternatives: every card with any printing priced within +/- $range ----
 function findAlts(){
@@ -505,6 +507,7 @@ const wlOn=i=>T.wish.some(w=>w.i===i);
 function draw(){
   const s=$('#sort').value,T=S.budget,a=fApply(S.alts,S.f);
   fRender($('#fbar'),S.f,S.alts,()=>{S.shown=60;draw()});
+  if($('#fbtn')){const fd=$('#fbar .fbar'),fb=$('#fbtn');if(fd){fb.textContent=fd.querySelector('summary').textContent;fb.className='chip'+(fCount(S.f)?' on':'');fb.onclick=()=>{fd.open=!fd.open}}}
   if(!$('#incl')&&$('#fbar .fbar')){const fb=$('#fbar .fbar'),l=document.createElement('label');l.className='mu';l.style.cssText='display:block;margin:2px 0 10px';l.innerHTML='<input type="checkbox" id="incl"> Include cards with uncertain prices ⚠';const ck=l.firstChild;ck.checked=!!S.incl;ck.onchange=e=>{S.incl=e.target.checked;findAlts();draw()};fb.insertBefore(l,fb.lastElementChild)}
   a.sort(s==='lo'?(x,y)=>x.a-y.a:s==='hi'?(x,y)=>y.a-x.a:s==='az'?(x,y)=>x.c.name.localeCompare(y.c.name):(x,y)=>Math.abs(x.a-T)-Math.abs(y.a-T));
   WS_CUR=myWishSet();a.splice(0,a.length,...ftFirst(a));const nf=FT.by.size?FT.nf:0;
