@@ -288,6 +288,10 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 .mrow{display:flex;gap:8px;flex-wrap:wrap}.mrow .chip{flex:1;justify-content:center;white-space:nowrap}.mrow .chip[disabled]{opacity:.4}
 .mlbl{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:16px 2px 8px}
 .mdel{display:block;margin:18px auto 2px;background:none;border:0;color:#e06c6c;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lyc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}.lyba{display:flex;align-items:center;gap:8px;margin-top:8px}.lyba>div{flex:1;min-width:0}.lyba .sgm{width:100%}.lyar{color:var(--sa);font-weight:800}.sgm span.w{opacity:.45}
+#modal .lyg{max-width:300px;margin:6px auto}#modal .lyg .pk{font-size:14px}.ut.sel,.lyg .pk.sel{outline:3px solid var(--sa);outline-offset:-2px}
+.bfeed{overflow-y:auto;scroll-snap-type:y mandatory;margin:0 -14px;-webkit-overflow-scrolling:touch}.bfs{scroll-snap-align:start;scroll-snap-stop:always;padding:8px 14px;box-sizing:border-box;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.bfh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bfg{margin:4px auto!important;max-width:100%}.bfs .rxbar .row{margin:0!important}.bfs .rxbar p{display:none}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -753,6 +757,39 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // ================= Browse tab =================
 const BR={chip:'binders',scope:'all',q:'',d:{},rid:0};
 const brScope=rel=>BR.scope==='all'||(BR.scope==='friends'?rel==='friend':rel!=='friend');
+// ---- Explore binders: full-screen swipe feed, one binder per screen ----
+const BFG=new Map();
+function bfStart(L){
+  const feed=$('#bfeed');if(!feed)return;
+  const size=()=>{const h=Math.max(380,innerHeight-feed.getBoundingClientRect().top-scrollY*0-90);feed.style.height=h+'px';feed.querySelectorAll('.bfs').forEach(x=>x.style.height=h+'px');return h};
+  let h=size();const at=()=>Math.max(0,Math.min(L.length-1,Math.round(feed.scrollTop/h)));
+  const load=async n=>{if(n<0||n>=L.length)return;const sec=feed.querySelector(`.bfs[data-fi="${n}"]`);if(!sec||sec.dataset.ok)return;sec.dataset.ok='1';
+    const b=L[n],key=b.owner+'/'+b.id;let g=BFG.get(key);
+    try{if(!g||Date.now()-g.t>60000){g=await api('get_binder',{owner:b.owner,id:b.id});g.id=b.id;g.t=Date.now();g.p=0;BFG.set(key,g)}
+      await fvNeed(g.data.pages.flat().concat(g.data.loose||[]).filter(Boolean))}
+    catch(e){sec.innerHTML=`<p class="mu" style="text-align:center;margin-top:40%">${esc(e.message)}</p>`;return}
+    g.after=()=>{BFG.delete(key);delete sec.dataset.ok;load(n)};bfDraw(sec,b,g,h)};
+  feed.onscroll=()=>{const n=at();BR.fi=n;load(n);load(n+1)};
+  window.addEventListener('resize',()=>{if(!document.body.contains(feed))return;h=size();feed.querySelectorAll('.bfs[data-ok]').forEach(sec=>{const n=+sec.dataset.fi,g=BFG.get(L[n].owner+'/'+L[n].id);if(g)bfDraw(sec,L[n],g,h)})});
+  const f0=Math.min(BR.fi||0,L.length-1);feed.scrollTop=f0*h;load(f0);load(f0+1)}
+function bfDraw(sec,b,g,h){
+  const d=g.data,idx=Math.min(g.p||0,d.pages.length-1),pg=d.pages[idx];
+  const tv=d.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0)+looseVal(d),asks=(d.asks||[]).length;
+  const gh=Math.max(150,h-178),gw=Math.min(sec.clientWidth||360,Math.floor(gh*(d.cols/d.rows)*(5/7)));
+  sec.innerHTML=`<div class="bfh"><span class="fav">${esc(b.owner[0].toUpperCase())}</span><div style="min-width:0;flex:1"><div><a class="hn" data-hn="${esc(b.owner)}">@${esc(b.owner)}</a>${b.rel==='friend'?' 👥':''} <span class="mu">· ${agoS(b.updated)}</span></div><div class="bft"><b>${esc(g.name)}</b> <span class="mu">· ${money(tv)}${asks&&!d.ns?' · ❓ '+asks:''}</span></div></div><button class="chip sm" data-bo>Open ›</button></div>
+  <div class="bgrid bfg" style="grid-template-columns:repeat(${d.cols},1fr);width:${gw}px">${pg.map((r,i)=>{const c=r&&cardById(r.i);
+    if(!r)return !d.ns&&(d.asks||[]).includes(idx+':'+i)?`<button class="pk ask" data-ask="${i}">❓${(g.mySugg||[]).some(z=>z.p===idx&&z.s===i)?'<span class="sgn">✓</span>':''}</button>`:'<div class="pk" style="cursor:default"></div>';
+    if(!c)return '<div class="pk has"></div>';
+    return `<button class="pk has${r.w?' wish':''}" data-c="${i}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${r.w?'<span class="heart">♡</span>':''}</button>`}).join('')}</div>
+  <div class="row" style="align-items:center;justify-content:center;gap:10px;margin:4px 0"><button class="chip sm" data-bp="-1"${idx===0?' disabled':''}>◀</button><b style="font-size:14px">Page ${idx+1} of ${d.pages.length}</b><button class="chip sm" data-bp="1"${idx>=d.pages.length-1?' disabled':''}>▶</button></div>
+  <div class="row" style="justify-content:center;align-items:center;gap:6px;flex-wrap:wrap">${d.nr?'':rxBar(g)}${ACC.handle&&g.rel!=='self'&&d.pages.some(p=>p.some(r=>r&&!r.w))?'<button class="chip sm" data-bl>💡 Suggest a layout</button>':''}</div>`;
+  rxWire(g,sec);
+  sec.querySelector('[data-hn]').onclick=()=>{showTab('friends');fvGo('profile',{handle:b.owner})};
+  sec.querySelector('[data-bo]').onclick=()=>{showTab('friends');fvGo('binder',{owner:b.owner,id:b.id,via:'br',page:idx})};
+  sec.querySelectorAll('[data-bp]').forEach(x=>x.onclick=()=>{g.p=idx+(+x.dataset.bp);bfDraw(sec,b,g,h)});
+  if(sec.querySelector('[data-bl]'))sec.querySelector('[data-bl]').onclick=()=>lyEdit(g);
+  sec.querySelectorAll('[data-ask]').forEach(x=>x.onclick=()=>sgSuggest(g,idx,+x.dataset.ask));
+  sec.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const r=pg[+x.dataset.c];fvCardMenu(b.owner,r.i,r.k,0,g.rel)})}
 async function brLoad(kind){
   const c=BR.d[kind];if(c&&Date.now()-c.t<60000)return c.v;
   const v=await api(kind==='binders'?'browse':kind==='trade'?'browse_trade':'browse_wants');BR.d[kind]={t:Date.now(),v};return v}
@@ -790,9 +827,9 @@ async function brRender(){
       const w=toks().map(t=>t.replace(/^@/,''));
       const L=bi.binders.filter(b=>brScope(b.rel)&&(!BR.ask||b.asks>0)&&(!w.length||w.every(t=>b.name.toLowerCase().includes(t)||b.owner.includes(t))));
       const nAsk=bi.binders.filter(b=>brScope(b.rel)&&b.asks>0).length;
-      body.innerHTML=(nAsk||BR.ask?`<button class="chip sm${BR.ask?' on':''}" id="brask" style="margin:0 0 8px">❓ Asking for suggestions (${nAsk})</button>`:'')+(L.length?L.map((b,i)=>`<button class="frow btnrow" data-bb="${i}">${coverHtml(b.cover,2)}<div style="flex:1;min-width:0"><b>${esc(b.name)}</b>${b.rel==='friend'?' 👥':''}${b.asks?' <span class="tag sm">❓ '+b.asks+'</span>':''}<div class="mu">@${esc(b.owner)} · ${b.cnt} card${b.cnt===1?'':'s'} · ${agoS(b.updated)}</div></div><span class="mu">›</span></button>`).join(''):brEmpty('No binders here yet. Be the first: share one of yours, or invite a friend to join.'));
-      if($('#brask'))$('#brask').onclick=()=>{BR.ask=!BR.ask;draw()};
-      body.querySelectorAll('[data-bb]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.bb];showTab('friends');fvGo('binder',{owner:x.owner,id:x.id,via:'br'})});return}
+      body.innerHTML=(nAsk||BR.ask?`<button class="chip sm${BR.ask?' on':''}" id="brask" style="margin:0 0 8px">❓ Asking for suggestions (${nAsk})</button>`:'')+(L.length?`<div id="bfeed" class="bfeed">${L.map((b,n)=>`<section class="bfs" data-fi="${n}"><p class="mu" style="text-align:center;margin-top:40%">Loading ${esc(b.name)}…</p></section>`).join('')}</div>`:brEmpty('No binders here yet. Be the first: share one of yours, or invite a friend to join.'));
+      if($('#brask'))$('#brask').onclick=()=>{BR.ask=!BR.ask;BR.fi=0;draw()};
+      if(L.length)bfStart(L);return}
     if(BR.chip==='trade'){
       const owners=tr.owners.filter(o=>brScope(o.rel)).map(o=>{const lists=o.lists.map(l=>({...l,items:l.items.filter(x=>cardOk(cardById(x.i)))})).filter(l=>l.items.length);
         const n=lists.reduce((t,l)=>t+l.items.length,0),hits=lists.reduce((t,l)=>t+l.items.filter(x=>wish.has(x.i)).length,0);return {...o,lists,n,hits}}).filter(o=>o.n).sort((a,b)=>b.hits-a.hits||b.n-a.n);
@@ -864,8 +901,8 @@ async function api(a,body,retried){
 const isAsk=(b,p,s)=>(b.asks||[]).includes(p+':'+s)&&b.pages[p]&&!b.pages[p][s];
 const bAsks=b=>(b.asks||[]).filter(x=>{const [p,s]=x.split(':').map(Number);return isAsk(b,p,s)});
 function bKeepAsks(b,fn){const tags=(b.asks||[]).map(x=>{const [p,s]=x.split(':').map(Number);return [b.pages[p],s]});fn();b.asks=tags.filter(([pg])=>pg&&b.pages.includes(pg)).map(([pg,s])=>b.pages.indexOf(pg)+':'+s)}
-const SG={rx:{},sugg:[],t:0};
-async function sgLoad(force){if(!ACC.handle||(!force&&Date.now()-SG.t<20000))return false;try{const r=await api('my_social');SG.rx=r.rx||{};SG.sugg=r.sugg||[];SG.t=Date.now();await fvNeed(SG.sugg);return true}catch(e){return false}}
+const SG={rx:{},sugg:[],layouts:[],t:0};
+async function sgLoad(force){if(!ACC.handle||(!force&&Date.now()-SG.t<20000))return false;try{const r=await api('my_social');SG.rx=r.rx||{};SG.sugg=r.sugg||[];SG.layouts=r.layouts||[];SG.t=Date.now();await fvNeed(SG.sugg.concat(SG.layouts.flatMap(l=>(l.data.pages||[]).flat().filter(Boolean))));return true}catch(e){return false}}
 const RXK=[['fire','🔥',''],['love','👍','']];
 const sgMini=(b,x)=>{const pg=b.pages[x.p];if(!pg)return '';return `<div class="sgm" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{const c=i===x.s?cardById(x.i):r&&cardById(r.i);return `<span class="${i===x.s?'hl':''}">${c?`<img src="${esc(c.img)}" alt="" loading="lazy">`:''}</span>`}).join('')}</div>`};
 function sgCard(x,n){const c=cardById(x.i),b=BD.binders.find(z=>z.id===x.bid),v=c&&c.v[x.k]?c.v[x.k][0]:0;
@@ -1654,6 +1691,7 @@ function feedItems(r){
   return (r.events||[]).map(e=>{const w=hn(e.actor),isNew=e.at>r.seen,thumbs=(e.data.c||(e.data.i?[e.data.i]:[])).map(i=>cardById(i)).filter(Boolean).slice(0,3).map(c=>`<img src="${esc(c.img)}" alt="" loading="lazy">`).join('');
     const sub=agoS(e.at),base={isNew,pri:e.mine?1:2,sub,thumbs,feed:1},ric=RXK.filter(([k])=>(e.data.k||[]).includes(k)).map(x=>x[1]).join('');
     if(e.kind==='react'){if(!ric)return null;return {...base,icon:ric,txt:`${w} reacted to your ${bn(e)}`,go:()=>{BD.cur=e.ref;BD.page=0;showTab('binders');bRender()}}}
+    if(e.kind==='layout')return {...base,icon:'🧩',txt:`${w} suggested a new layout for your ${bn(e)}`,go:()=>fvGo('inbox')};
     if(e.kind==='suggest')return {...base,icon:'💡',txt:`${w} suggested ${e.data.n>1?e.data.n+' cards':'a card'} for your ${bn(e)}`,go:()=>fvGo('inbox')};
     if(e.kind==='binder_add')return {...base,icon:'📒',txt:`${w} added ${nm(e.data.n||1)} to ${bn(e)}`,go:()=>fvGo('binder',{owner:e.actor,id:e.ref})};
     if(e.kind==='ask')return {...base,icon:'❓',txt:`${w} is asking what goes in ${bn(e)}`,go:()=>fvGo('binder',{owner:e.actor,id:e.ref})};
@@ -1794,9 +1832,10 @@ async function fvInbox(my){
   const me=ACC.handle,inc=r.offers.filter(o=>o.to===me&&o.status==='pending'),sent=r.offers.filter(o=>o.from===me&&o.status==='pending'),ag=r.offers.filter(o=>o.status==='accepted'),past=r.offers.filter(o=>!['pending','accepted'].includes(o.status));
   const sec=(t,a)=>a.length?`<h4 class="mh">${t} (${a.length})</h4>${a.map(offerCard).join('')}`:'';
   el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 6px">📬 Offers &amp; requests</h3>
+  ${SG.layouts.length?`<h4 class="mh">🧩 Layout suggestions (${SG.layouts.length})</h4><div id="lyl">${SG.layouts.map(lyCard).join('')}</div>`:''}
   ${SG.sugg.length?`<h4 class="mh">💡 Suggestions for your binders (${SG.sugg.length})</h4><div id="sgl">${SG.sugg.map(sgCard).join('')}</div>`:''}
-  ${r.offers.length?sec('Waiting for your reply',inc)+sec('Agreed',ag)+sec('Sent, waiting',sent)+(past.length?`<details class="fold"><summary>Past <span class="mu">(${past.length})</span></summary><div class="foldbody">${past.map(offerCard).join('')}</div></details>`:''):SG.sugg.length?'':'<p class="mu">Nothing yet. Open a friend\'s profile and tap Make an offer or Request a card.</p>'}`;
-  $('#fvback').onclick=fvBack;sgWire($('#sgl'),SG.sugg.slice(),()=>fvRender());
+  ${r.offers.length?sec('Waiting for your reply',inc)+sec('Agreed',ag)+sec('Sent, waiting',sent)+(past.length?`<details class="fold"><summary>Past <span class="mu">(${past.length})</span></summary><div class="foldbody">${past.map(offerCard).join('')}</div></details>`:''):SG.sugg.length||SG.layouts.length?'':'<p class="mu">Nothing yet. Open a friend\'s profile and tap Make an offer or Request a card.</p>'}`;
+  $('#fvback').onclick=fvBack;sgWire($('#sgl'),SG.sugg.slice(),()=>fvRender());lyWire($('#lyl'),SG.layouts.slice(),()=>fvRender());
   el.querySelectorAll('[data-oa]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.id,act=b.dataset.oa,o=OFS.list.find(x=>x.id===id);if(!o)return;
     const other=o.from===me?o.to:o.from;
@@ -2038,15 +2077,15 @@ async function fvBrowse(my){
 
 const FVC={key:'',g:null,t:0};
 function rxBar(g){const rx=g.rx||{},mine=g.mine||[],names=(mine.length?['You']:[]).concat((g.who||[]).map(h=>'@'+esc(h)));
-  return `<div id="rxbar"><div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 2px">${RXK.map(([k,ic,lb])=>`<button class="chip rx${mine.includes(k)?' on':''}" data-rx="${k}">${ic}${lb?' '+lb:''}${rx[k]?' <b>'+rx[k]+'</b>':''}</button>`).join('')}</div>${names.length?`<p class="mu" style="text-align:center;margin:2px 0;font-size:12.5px">${names.join(', ')}</p>`:''}</div>`}
-function rxWire(g){const bar=$('#rxbar');if(!bar)return;
+  return `<div class="rxbar"><div class="row" style="gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0 2px">${RXK.map(([k,ic,lb])=>`<button class="chip rx${mine.includes(k)?' on':''}" data-rx="${k}">${ic}${lb?' '+lb:''}${rx[k]?' <b>'+rx[k]+'</b>':''}</button>`).join('')}</div>${names.length?`<p class="mu" style="text-align:center;margin:2px 0;font-size:12.5px">${names.join(', ')}</p>`:''}</div>`}
+function rxWire(g,root){const bar=(root||document).querySelector('.rxbar');if(!bar)return;
   bar.querySelectorAll('[data-rx]').forEach(btn=>btn.onclick=async()=>{
     if(!ACC.handle){toast('Sign in on the Friends tab to react');return}
     if(g.rel==='self'){toast('This is your binder');return}
     const k=btn.dataset.rx,on=!(g.mine||[]).includes(k);g.rx=g.rx||{};
-    const flip=v=>{g.mine=v?[...(g.mine||[]),k]:(g.mine||[]).filter(x=>x!==k);g.rx[k]=Math.max(0,(g.rx[k]||0)+(v?1:-1));bar.outerHTML=rxBar(g);rxWire(g)};
+    const flip=v=>{g.mine=v?[...(g.mine||[]),k]:(g.mine||[]).filter(x=>x!==k);g.rx[k]=Math.max(0,(g.rx[k]||0)+(v?1:-1));const tmp=document.createElement('div');tmp.innerHTML=rxBar(g);const nb=tmp.firstElementChild;bar.replaceWith(nb);rxWire(g,nb.parentNode)};
     flip(on);
-    try{await api('react',{owner:g.owner,id:FV.id,k,on})}
+    try{await api('react',{owner:g.owner,id:g.id,k,on})}
     catch(e){flip(!on);toast(e.message)}})}
 function fvLoose(g){const L=(g.data.loose||[]).map(r=>({r,c:cardById(r.i)})).filter(x=>x.c).sort((x,y)=>ownVal(y.r)-ownVal(x.r));
   modal(`<h3>📦 @${esc(g.owner)}'s Unsorted</h3><p class="mu">${L.length} card${L.length===1?'':'s'} in ${esc(g.name)} not placed in a pocket yet.</p><div class="ugrid">${L.map((x,n)=>`<button class="ut" data-fl="${n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${money(ownVal(x.r))}</span></button>`).join('')}</div><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
@@ -2064,14 +2103,72 @@ function sgSuggest(g,p,s,all){
 function sgConfirm(g,p,s,c,k){{const x={p,s,i:c.i};
     modal(`<h3>Suggest ${esc(c.name)}?</h3><p class="mu">Here's how it would look on @${esc(g.owner)}'s page. They'll get it privately.</p>${sgMini(g.data,x)}<button class="btn" id="sgo" style="margin-top:10px">Send suggestion</button><button class="btn alt" id="sga" style="margin-top:8px">Pick another card</button><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
     $('#no').onclick=()=>closeModal();$('#sga').onclick=()=>{closeModal();setTimeout(()=>sgSuggest(g,p,s),400)};
-    $('#sgo').onclick=async()=>{try{await api('suggest',{owner:g.owner,id:FV.id,p,s,i:c.i,k});(g.mySugg=g.mySugg||[]).push({p,s,i:c.i});closeModal();toast('Suggestion sent to @'+g.owner);fvRender()}catch(e){toast(e.message)}}}}
+    $('#sgo').onclick=async()=>{try{await api('suggest',{owner:g.owner,id:g.id,p,s,i:c.i,k});(g.mySugg=g.mySugg||[]).push({p,s,i:c.i});closeModal();toast('Suggestion sent to @'+g.owner);(g.after||fvRender)()}catch(e){toast(e.message)}}}}
+// ---- Layout suggestions: rearrange a friend's binder (their own cards only) and send it ----
+const lyKey=r=>r.i+'|'+r.k,lyStrip=r=>r?Object.assign({i:r.i,k:r.k},r.w?{w:1}:{}):null;
+const lyMini=(cols,arr)=>`<div class="sgm" style="grid-template-columns:repeat(${cols},1fr)">${arr.map(r=>{const c=r&&cardById(r.i);return `<span class="${r&&r.w?'w':''}">${c?`<img src="${esc(c.img)}" alt="" loading="lazy">`:''}</span>`}).join('')}</div>`;
+function lyEdit(g){
+  if(!ACC.handle){toast('Sign in on the Friends tab to suggest a layout');return}
+  const d=g.data,L={pages:d.pages.map(p=>p.map(r=>r?{...r}:null)),loose:(d.loose||[]).map(r=>({...r})),p:0,sel:null};
+  const orig=JSON.stringify(d.pages.map(p=>p.map(lyStrip)));
+  const changed=()=>L.pages.map((pg,p)=>JSON.stringify(pg.map(lyStrip))!==JSON.stringify(d.pages[p].map(lyStrip))?p:-1).filter(p=>p>=0);
+  const draw=()=>{const pg=L.pages[L.p],ch=changed(),sel=L.sel;
+    modal(`<div class="mhd"><h3>💡 Suggest a layout</h3><button class="chip sm" id="lyx" aria-label="Close">✕</button></div>
+    <p class="mu" style="margin:0 0 6px">${sel?'Now tap where it should go.':`Tap a card, then tap where it should go. Only @${esc(g.owner)}'s own cards.`}</p>
+    <div class="bgrid lyg" style="grid-template-columns:repeat(${d.cols},1fr)">${pg.map((r,i)=>{const c=r&&cardById(r.i),on=sel&&sel.t==='p'&&sel.p===L.p&&sel.i===i;return r?`<button class="pk has${r.w?' wish':''}${on?' sel':''}" data-lp="${i}">${c?`<img src="${esc(c.img)}" alt="${esc(c.name)}">`:''}${r.w?'<span class="heart">♡</span>':''}</button>`:`<button class="pk" data-lp="${i}"></button>`}).join('')}</div>
+    <div class="row" style="align-items:center;justify-content:center;gap:10px;margin:6px 0"><button class="chip" id="lyprev"${L.p===0?' disabled':''}>◀</button><b>Page ${L.p+1} of ${L.pages.length}</b><button class="chip" id="lynext"${L.p>=L.pages.length-1?' disabled':''}>▶</button></div>
+    <div class="mlbl" style="margin-top:6px">📦 Their Unsorted (${L.loose.length})${sel&&sel.t==='p'?' <button class="chip sm" id="lytopile" style="margin-left:6px">Move here</button>':''}</div>
+    ${L.loose.length?`<div class="urow">${L.loose.map((r,n)=>{const c=cardById(r.i);return `<button class="ut${sel&&sel.t==='l'&&sel.n===n?' sel':''}" data-ll="${n}">${c?`<img src="${esc(c.img)}" alt="${esc(c.name)}">`:''}<span>${money(ownVal(r))}</span></button>`}).join('')}</div>`:'<p class="mu" style="margin:0">Empty.</p>'}
+    <button class="btn" id="lysend" style="margin-top:10px"${ch.length?'':' disabled'}>Send to @${esc(g.owner)}${ch.length?` · ${ch.length} page${ch.length===1?'':'s'} changed`:''}</button>${ch.length?'<button class="btn alt" id="lyreset" style="margin-top:8px">Start over</button>':''}`);
+    $('#lyx').onclick=()=>closeModal();
+    $('#lyprev').onclick=()=>{L.p--;draw()};$('#lynext').onclick=()=>{L.p++;draw()};
+    if($('#lyreset'))$('#lyreset').onclick=()=>{L.pages=d.pages.map(p=>p.map(r=>r?{...r}:null));L.loose=(d.loose||[]).map(r=>({...r}));L.sel=null;draw()};
+    if($('#lytopile'))$('#lytopile').onclick=()=>{const s0=L.sel;L.loose.push(L.pages[s0.p][s0.i]);L.pages[s0.p][s0.i]=null;L.sel=null;draw()};
+    document.querySelectorAll('#modal [data-lp]').forEach(el=>el.onclick=()=>{const i=+el.dataset.lp,r=pg[i],s0=L.sel;
+      if(r&&r.w){toast('Wishlist spots stay where they are');return}
+      if(!s0){if(r){L.sel={t:'p',p:L.p,i};draw()}return}
+      if(s0.t==='p'){if(!(s0.p===L.p&&s0.i===i)){const a=L.pages[s0.p][s0.i];L.pages[s0.p][s0.i]=pg[i];pg[i]=a}}
+      else{const card=L.loose.splice(s0.n,1)[0];if(pg[i])L.loose.push(pg[i]);pg[i]=card}
+      L.sel=null;draw()});
+    document.querySelectorAll('#modal [data-ll]').forEach(el=>el.onclick=()=>{const n=+el.dataset.ll,s0=L.sel;
+      if(s0&&s0.t==='p'){const a=L.pages[s0.p][s0.i];L.pages[s0.p][s0.i]=L.loose[n];L.loose[n]=a;L.sel=null}
+      else L.sel=s0&&s0.t==='l'&&s0.n===n?null:{t:'l',n};
+      draw()});
+    $('#lysend').onclick=async()=>{if(!changed().length)return;$('#lysend').disabled=true;
+      try{await api('layout_send',{owner:g.owner,id:g.id,pages:L.pages.map(p=>p.map(lyStrip)),loose:L.loose.map(lyStrip)});closeModal();toast('Layout sent to @'+g.owner)}
+      catch(e){toast(e.message);$('#lysend').disabled=false}}};
+  draw()}
+function lyCard(x,n){const b=BD.binders.find(z=>z.id===x.bid),pp=x.data.changed||[];
+  return `<div class="lyc" data-ly="${n}"><div><b>@${esc(x.who)}</b> suggested a new layout for <b>${esc(x.name)}</b><div class="mu">${pp.length} page${pp.length===1?'':'s'} changed · ${agoS(x.at)}</div></div>
+  ${b?pp.slice(0,2).map(p=>b.pages[p]?`<div class="lyba"><div><div class="mu">Page ${p+1} now</div>${lyMini(b.cols,b.pages[p])}</div><span class="lyar">→</span><div><div class="mu">Suggested</div>${lyMini(b.cols,x.data.pages[p])}</div></div>`:'').join('')+(pp.length>2?`<p class="mu" style="margin:4px 0 0">+ ${pp.length-2} more page${pp.length-2===1?'':'s'}</p>`:''):'<p class="mu">That binder isn\'t on this phone.</p>'}
+  <div class="row" style="gap:6px;margin-top:8px"><button class="chip sm on" data-la="apply">Apply</button><button class="chip sm" data-la="dismiss">Dismiss</button></div></div>`}
+function lyApply(x){const b=BD.binders.find(z=>z.id===x.bid);if(!b)return 'missing';
+  const P=x.data.pages||[],LS=x.data.loose||[];if(P.length!==b.pages.length)return 'stale';
+  const pool=new Map(),put=r=>{const k=lyKey(r);if(!pool.has(k))pool.set(k,[]);pool.get(k).push(r)};
+  for(const pg of b.pages)for(const r of pg)if(r&&!r.w)put(r);for(const r of b.loose||[])put(r);
+  const take=r=>{const a=pool.get(lyKey(r));return a&&a.length?a.pop():null};
+  const np=[];for(let p=0;p<P.length;p++){if(!Array.isArray(P[p])||P[p].length!==b.pages[p].length)return 'stale';const row=[];
+    for(let s=0;s<P[p].length;s++){const was=b.pages[p][s],r=P[p][s];
+      if(was&&was.w){if(!r||!r.w||r.i!==was.i)return 'stale';row.push(was);continue}
+      if(!r){row.push(null);continue}if(r.w)return 'stale';const o=take(r);if(!o)return 'stale';row.push(o)}
+    np.push(row)}
+  const nl=[];for(const r of LS){const o=take(r);if(!o)return 'stale';nl.push(o)}
+  if([...pool.values()].some(a=>a.length))return 'stale';
+  b.pages=np;b.loose=nl;bSave();return 'ok'}
+function lyWire(root,list,after){if(!root)return;root.querySelectorAll('[data-ly]').forEach(el=>el.querySelectorAll('[data-la]').forEach(btn=>btn.onclick=async()=>{
+  const x=list[+el.dataset.ly],act=btn.dataset.la;
+  if(act==='apply'){const r=lyApply(x);if(r!=='ok'){toast(r==='missing'?"That binder isn't on this phone":"Your binder changed since this was sent, so it can't be applied. You can dismiss it.");return}toast('Layout applied')}
+  else toast('Dismissed');
+  SG.layouts=SG.layouts.filter(y=>y.id!==x.id);FVSUG=Math.max(0,FVSUG-1);tabLabel();
+  api('layout_act',{id:x.id,act}).catch(()=>{});after()}))}
+
 async function fvBinder(my){
   const el=fvEl(),key=FV.owner+'/'+FV.id;
   if(!(FVC.g&&FVC.key===key&&Date.now()-FVC.t<30000)){
     el.innerHTML='<p class="mu">Loading…</p>';
     try{const g=await api('get_binder',{owner:FV.owner,id:FV.id});await loadData();
       if(g.data.pages.concat([g.data.loose||[]]).some(p=>p.some(r=>r&&!cardById(r.i)))&&!DATA.jp.length){try{await loadJP()}catch(e){}}
-      FVC.key=key;FVC.g=g;FVC.t=Date.now()}
+      g.id=FV.id;FVC.key=key;FVC.g=g;FVC.t=Date.now()}
     catch(e){if(my!==FV.rid)return;fvErr(e.message);return}
     if(my!==FV.rid)return}
   const g=FVC.g,b=g.data,idx=Math.min(Math.max(FV.page,0),b.pages.length-1),pg=b.pages[idx];FV.page=idx;
@@ -2086,10 +2183,10 @@ async function fvBinder(my){
     const val=c.v[r.k]?c.v[r.k][0]:0;
     return `<button class="pk has${r.w?' wish':''}" data-i="${i}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${r.w?'<span class="heart">♡</span>':''}<span class="pp">${val>0?money(val):'—'}${shaky(c,r.k)?' ⚠':''}</span></button>`}).join('')}</div>
   <div class="row" style="align-items:center;justify-content:center;gap:10px;margin:10px 0"><button class="chip" id="fbprev"${idx===0?' disabled':''}>◀</button><b>Page ${idx+1} of ${b.pages.length}</b><button class="chip" id="fbnext"${idx>=b.pages.length-1?' disabled':''}>▶</button></div>
-  ${b.nr?'':rxBar(g)}
+  ${b.nr?'':rxBar(g)}${g.rel!=='self'&&ACC.handle&&b.pages.some(p=>p.some(r=>r&&!r.w))?'<div style="text-align:center;margin:4px 0"><button class="chip sm" id="fvlay">💡 Suggest a layout</button></div>':''}
   <p class="hint">♡ = looking for this card${(b.asks||[]).length&&!b.ns?' · ❓ = tap to suggest a card':''} · ⚠ = uncertain</p>
   <button class="btn alt" id="fvcopy">Save a copy to my binders</button><button class="btn alt" id="fvlink" style="margin-top:8px">🔗 Share link to this binder</button>`;
-  $('#fvback').onclick=fvBack;rxWire(g);if($('#fvloose'))$('#fvloose').onclick=()=>fvLoose(g);
+  $('#fvback').onclick=fvBack;rxWire(g,el);if($('#fvlay'))$('#fvlay').onclick=()=>lyEdit(g);if($('#fvloose'))$('#fvloose').onclick=()=>fvLoose(g);
   document.querySelectorAll('#friendsView .pk.ask[data-ask]').forEach(btn=>btn.onclick=()=>sgSuggest(g,idx,+btn.dataset.ask));
   $('#fbprev').onclick=()=>{FV.page--;fvRender()};$('#fbnext').onclick=()=>{FV.page++;fvRender()};
   $('#fvlink').onclick=()=>shareUrl(binderLink(g.owner,FV.id),g.name+' on Binder Buddy');
