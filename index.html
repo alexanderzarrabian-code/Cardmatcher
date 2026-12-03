@@ -284,6 +284,10 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 .bsm2{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}.bsm2 .bsl{min-width:0}.bsm2 .big{font-size:24px;white-space:nowrap}.bsm2 .tamt{font-size:13px;font-weight:800;margin-left:4px}.bsr{display:flex;flex-direction:column;gap:6px;align-items:stretch}.bsr .chip{justify-content:center;white-space:nowrap}.tline{grid-column:1/-1;width:100%;height:22px;display:block}
 .ugrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ut{position:relative;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden;cursor:pointer}.ut img{width:100%;aspect-ratio:5/7;object-fit:cover;display:block}.ut span:last-child{display:block;font-size:11.5px;font-weight:800;color:var(--good,#4ade80);padding:2px 0;text-align:center}.ut .lbadge{position:absolute;top:2px;left:2px;font-size:12px}
 .urow{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.urow .ut{flex:0 0 64px}
+.mhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.mhd h3{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow{display:flex;gap:8px;flex-wrap:wrap}.mrow .chip{flex:1;justify-content:center;white-space:nowrap}.mrow .chip[disabled]{opacity:.4}
+.mlbl{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:16px 2px 8px}
+.mdel{display:block;margin:18px auto 2px;background:none;border:0;color:#e06c6c;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -876,15 +880,14 @@ async function sgAct(x,act){
   FVSUG=Math.max(0,FVSUG-1);tabLabel();
   toast(act==='add'?'Added to your binder':act==='wish'?'Added to your wishlist':'Dismissed');
   api('sugg_act',{bid:x.bid,p:x.p,s:x.s,i:x.i,act}).catch(()=>{})}
-function bRxTxt(b){const r=SG.rx[b.id];if(!r||b.nr)return '';return RXK.filter(([k])=>r[k]).map(([k,ic])=>ic+r[k]).join(' ')}
-function bRxLine(b){const r=SG.rx[b.id];if(!r||b.nr)return '';const t=RXK.filter(([k])=>r[k]).map(([k,ic])=>ic+' '+r[k]).join(' · ');return t?`<p class="mu" style="text-align:center;margin:2px 0 0">${t}</p>`:''}
+function bRxTxt(b){const r=SG.rx[b.id];if(!r)return '';return RXK.filter(([k])=>r[k]).map(([k,ic])=>ic+r[k]).join(' ')}
 const SYNCED={};let syncT=null;
 function syncShared(){
   if(!ACC.handle)return;clearTimeout(syncT);
   syncT=setTimeout(async()=>{
     for(const b of BD.binders.slice()){
       const vis=b.vis||'private';
-      const ak=bAsks(b),payload=Object.assign({id:b.id,name:b.name,cols:b.cols,rows:b.rows,pages:b.pages.map(p=>p.map(r=>r?Object.assign({i:r.i,k:r.k},r.w?{w:1}:{}):null))},ak.length?{asks:ak}:{},(b.loose||[]).length?{loose:b.loose.map(r=>({i:r.i,k:r.k}))}:{},b.nr?{nr:1}:{},b.ns?{ns:1}:{});
+      const ak=bAsks(b),payload=Object.assign({id:b.id,name:b.name,cols:b.cols,rows:b.rows,pages:b.pages.map(p=>p.map(r=>r?Object.assign({i:r.i,k:r.k},r.w?{w:1}:{}):null))},ak.length?{asks:ak}:{},(b.loose||[]).length?{loose:b.loose.map(r=>({i:r.i,k:r.k}))}:{});
       const sig=vis+JSON.stringify(payload);if(SYNCED[b.id]===sig)continue;
       try{await api('sync',{binder:payload,vis});SYNCED[b.id]=sig}catch(e){if(vis!=='private')toast("Couldn't update your shared binder: "+e.message);break}}},1200)}
 
@@ -1008,13 +1011,15 @@ async function bRender0(load){
   $('#bnew').onclick=bNewDlg;
   $('#bvis').onclick=()=>bVisDlg(b);$('#bunsort').onclick=()=>bUnsorted(b);
   $('#bmore').onclick=()=>{
-    modal(`<h3>${esc(b.name)}</h3><button class="btn alt mbtn" id="m1">Rename binder</button><button class="btn alt mbtn" id="mvis">👁 Who can see this: ${visLabel(b.vis||'private')}</button><button class="btn alt mbtn" id="mshare">🔗 Share binder link</button><button class="btn alt mbtn" id="mrx">🔥 Reactions: ${b.nr?'off':'on'}</button><button class="btn alt mbtn" id="msgg">❓ Suggestions: ${b.ns?'off':'on'}</button><button class="btn alt mbtn" id="mtou"${pg.some(r=>r&&!r.w)?'':' disabled style="opacity:.4"'}>📦 Move this page's cards to Unsorted</button><button class="btn alt mbtn" id="mmv"${b.pages.length<2?' disabled style="opacity:.4"':''}>↔ Move this page</button><button class="btn alt mbtn" id="m5"${b.pages.length<2?' disabled style="opacity:.4"':''}>Delete this page</button><button class="btn mbtn" id="m6" style="background:#a84444;color:#fff">Delete binder</button><button class="btn alt mbtn" id="m0">Close</button>`);
+    const one=b.pages.length<2,noOwn=!pg.some(r=>r&&!r.w);
+    modal(`<div class="mhd"><h3>${esc(b.name)}</h3><button class="chip sm" id="m0" aria-label="Close">✕</button></div>
+    <div class="mrow"><button class="chip" id="m1">✏️ Rename</button><button class="chip" id="mshare">🔗 Share link</button></div>
+    <div class="mlbl">Page ${BD.page+1}</div>
+    <div class="mrow"><button class="chip" id="mmv"${one?' disabled':''}>↔ Move</button><button class="chip" id="mtou"${noOwn?' disabled':''}>📦 To Unsorted</button><button class="chip" id="m5"${one?' disabled':''}>🗑 Delete</button></div>
+    <button class="mdel" id="m6">Delete binder</button>`);
     $('#m0').onclick=()=>closeModal();
     $('#mmv').onclick=()=>{if(b.pages.length<2)return;closeModal();setTimeout(()=>bMovePage(b),400)};
-    $('#mvis').onclick=()=>bVisDlg(b);
     $('#mtou').onclick=()=>{const own=pg.map((r,n)=>r&&!r.w?n:-1).filter(n=>n>=0);if(!own.length)return;closeModal();setTimeout(()=>{if(!confirm('Move '+own.length+' card'+(own.length===1?'':'s')+' from this page to Unsorted?'))return;b.loose=(b.loose||[]).concat(own.map(n=>pg[n]));own.forEach(n=>pg[n]=null);bSave();bRender();toast('Moved to Unsorted')},150)};
-    $('#mrx').onclick=()=>{b.nr=b.nr?0:1;bSave();closeModal();toast(b.nr?'Reactions turned off for this binder':'Reactions turned on');bRender()};
-    $('#msgg').onclick=()=>{b.ns=b.ns?0:1;bSave();closeModal();toast(b.ns?'Suggestions turned off for this binder':'Suggestions turned on');bRender()};
     $('#mshare').onclick=()=>{if(ACC.handle&&b.vis&&b.vis!=='private'){closeModal();setTimeout(()=>shareUrl(binderLink(ACC.handle,b.id),b.name+' on Binder Buddy'),400)}else bShare(b)};
     $('#m1').onclick=()=>bNameDlg('Rename binder',b.name,n=>{b.name=n;bSave();bRender()});
     $('#m5').onclick=()=>{if(b.pages.length<2)return;closeModal();setTimeout(()=>{if(pg.some(Boolean)&&!confirm('Delete this page and its cards?'))return;bKeepAsks(b,()=>b.pages.splice(BD.page,1));BD.page=Math.max(0,BD.page-1);BD.sel=null;bSave();bRender()},150)};
@@ -1052,7 +1057,6 @@ function bUnsorted(b,sort){
 function bAskStart(b,i){
   if(!ACC.handle){toast('Sign in on the Friends tab to ask for suggestions');return}
   if(!b.vis||b.vis==='private'){modal(`<h3>❓ Ask what goes here</h3><p class="mu">This binder is private, so no one can see it to suggest a card. Share it with friends or make it public first.</p><button class="btn" id="aok">Choose who can see it</button><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);$('#no').onclick=()=>closeModal();$('#aok').onclick=()=>bVisDlg(b);return}
-  if(b.ns){b.ns=0}
   b.asks=[...new Set((b.asks||[]).concat(BD.page+':'+i))];bSave();closeModal();bRender();
   toast(b.vis==='public'?'Asking friends and anyone browsing for suggestions':'Asking your friends for suggestions')}
 function bAskMenu(b,i){
@@ -1100,7 +1104,7 @@ function bPocket(b,i){
   modal(`<h3>${c?esc(c.name):'Card'}${r.w?' <span class="mu">♡ wishlist</span>':''}</h3>${c?`<p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}<br>Near Mint · ${esc(r.k)} · ${money(cur)}${gain!==null&&Math.abs(gain)>=0.005?`<br>Added at ${money(r.a)} · ${gain>=0?'▲':'▼'} ${money(Math.abs(gain))} since`:''}</p>`:''}
   ${sheetMatch(r)}
   ${r.q&&c&&c.vk.length>1?`<div class="review"><b>⚠ I guessed the printing from your photo</b><div class="mu">Tap the right one:</div>${c.vk.map((k,n)=>`<button class="item" data-pk="${n}" style="${k===r.k?'outline:2px solid var(--ac)':''}">${esc(k)} · ${c.v[k][0]>0?money(c.v[k][0]):'no price'}</button>`).join('')}<button class="chip" id="qok">Looks right</button></div>`:''}
-  ${r.w?'':`<button class="btn" id="tr">${isListed(r)?'🏷 Listed · manage lists':'🔄 List for trade or sale'}</button>`}<button class="btn alt" id="wl" style="margin-top:8px">${r.w?'I own this now':'♡ Mark as wishlist'}</button><button class="btn alt" id="mv" style="margin-top:8px">Move / swap on this page</button>${b.pages.length>1?'<button class="btn alt" id="mtp" style="margin-top:8px">Move to another page</button>':''}<button class="btn alt" id="rp" style="margin-top:8px">Replace card</button>${c?`<a class="btn alt" style="margin-top:8px;text-decoration:none" target="_blank" rel="noopener" href="${esc(link(c,r.k))}">Open on TCGplayer</a>`:''}<button class="btn" id="rm" style="margin-top:8px;background:#a84444">Remove from pocket</button><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
+  ${r.w?'':`<button class="btn" id="tr">${isListed(r)?'🏷 Listed · manage lists':'🔄 List for trade or sale'}</button>`}<button class="btn alt" id="wl" style="margin-top:8px">${r.w?'I own this now':'♡ Mark as wishlist'}</button><button class="btn alt" id="mv" style="margin-top:8px">Move / swap on this page</button>${r.w?'':'<button class="btn alt" id="tou" style="margin-top:8px">📦 Move to Unsorted</button>'}${b.pages.length>1?'<button class="btn alt" id="mtp" style="margin-top:8px">Move to another page</button>':''}<button class="btn alt" id="rp" style="margin-top:8px">Replace card</button>${c?`<a class="btn alt" style="margin-top:8px;text-decoration:none" target="_blank" rel="noopener" href="${esc(link(c,r.k))}">Open on TCGplayer</a>`:''}<button class="btn" id="rm" style="margin-top:8px;background:#a84444">Remove from pocket</button><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
   $('#no').onclick=()=>closeModal();
   if($('#sheetft'))$('#sheetft').onclick=()=>{closeModal();setTimeout(()=>ftDlg(r.i),450)};
   if($('#tr'))$('#tr').onclick=()=>{closeModal();setTimeout(()=>tListDlg(r,c),450)};
@@ -1108,6 +1112,7 @@ function bPocket(b,i){
   if($('#qok'))$('#qok').onclick=()=>{delete r.q;bSave();closeModal();bRender()};
   $('#wl').onclick=()=>{if(r.w){delete r.w;r.a=refVal(r)||r.a}else r.w=1;bSave();closeModal();bRender()};
   $('#mv').onclick=()=>{BD.sel={p:BD.page,i};closeModal();bRender()};
+  if($('#tou'))$('#tou').onclick=()=>{b.pages[BD.page][i]=null;(b.loose=b.loose||[]).push(r);bSave();closeModal();bRender();toast('Moved to Unsorted')};
   if($('#mtp'))$('#mtp').onclick=()=>bMoveToPage(b,i);
   $('#rp').onclick=()=>bPicker(b,i);
   $('#rm').onclick=()=>{b.pages[BD.page][i]=null;bSave();closeModal();bRender()}}
