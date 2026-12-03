@@ -709,7 +709,7 @@ const matchNew=()=>{if(!ACC.handle)return 0;const sn=mSeenGet();return matchKeys
 function matchMarkSeen(){try{localStorage.setItem('bb_match_seen',JSON.stringify(matchKeys()))}catch(e){}tabLabel()}
 document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('match')&&e.target.open){matchMarkSeen();const b=e.target.querySelector('.bell');if(b)b.remove()}},true);
 let FVREQ=0,FVDM=0,FVSUG=0,FVFEED=0;
-function notifCount(){return ACC.handle?FVREQ+FVOFF+FVSUG+FVFEED+matchNew():0}
+function notifCount(){return ACC.handle?FVREQ+FVOFF+FVFEED+matchNew():0}
 function tabLabel(){const n=notifCount()+FVDM,t=document.getElementById('msgbtn');if(t)t.innerHTML='💬'+(n?'<span class="nb hot">'+(n>9?'9+':n)+'</span>':'');document.querySelectorAll('.ibar [data-ia]').forEach(b=>{const k=b.dataset.ia==='msg'?FVDM:notifCount();const sp=b.querySelector('.nb');if(sp)sp.remove();if(k)b.insertAdjacentHTML('beforeend','<span class="nb hot">'+(k>9?'9+':k)+'</span>')})}
 const owners=a=>[...new Set(a.map(x=>x.o))];
 const ownTxt=a=>{const o=owners(a);return '@'+esc(o[0])+(o.length>1?' +'+(o.length-1):'')};
@@ -1958,7 +1958,6 @@ async function notifRender0(){
   const me=ACC.handle,items=[];
   for(const h of m.incoming)items.push({icon:'👋',txt:`${hn(h)} wants to be friends`,sub:'',isNew:true,pri:0,act:`<button class="chip on" data-nacc="${esc(h)}">Accept</button>`,go:()=>fvGo('profile',{handle:h}),tab:'friends'});
   for(const o of r.offers){const it=notifOfferItem(o,me);if(it)items.push(it)}
-  if(m.sugg)items.push({icon:'💡',txt:`<b>${m.sugg} new suggestion${m.sugg===1?'':'s'}</b> for your binders`,sub:'Someone thinks a card belongs in a pocket you asked about',isNew:true,pri:1,go:()=>fvGo('inbox'),tab:'friends'});
   const mc=matchCalc(),sn=mSeenGet();
   for(const x of mc.have){const c=cardById(x.i);items.push({icon:'🎯',txt:`${hn(x.o)} has <b>${esc(c?c.name:'a card')}</b>, a card you want`,sub:`${esc(x.ln)} · ${esc(x.k)}`,isNew:!sn.has('h|'+x.o+'|'+x.i+'|'+x.k),pri:3,go:()=>ftGo(x.o,x.l),tab:'friends'})}
   for(const e of mc.want){const c=cardById(e.i);for(const o of e.o)items.push({icon:'🎁',txt:`${hn(o)} wants your <b>${esc(c?c.name:'card')}</b>`,sub:e.listed?'On your trade list':'In your binder',isNew:!sn.has('w|'+o+'|'+e.i),pri:3,go:()=>fvGo('profile',{handle:o}),tab:'friends'})}
