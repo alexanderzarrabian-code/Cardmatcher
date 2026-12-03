@@ -479,7 +479,7 @@ function render(){
   const c=S.card,v=c.v[S.v],p=v[0];sCollapse(c.name);
   S.budget=p;
   (sOptsHome(),$('#out')).innerHTML=`${S.list.length>1?'<button class="chip" id="back">← Back to matches</button>':''}
-  <div class="hero"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div><div class="mu"><b>Near Mint · ${esc(S.v)}</b> · TCGplayer market</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}<div class="mu">Low ${v[1]!=null?money(v[1]):'n/a'} · as of ${esc(asOf())} · <a href="${esc(link(c,S.v))}" target="_blank" rel="noopener">TCGplayer ↗</a></div></div></div>
+  <a class="hero" href="${esc(link(c,S.v))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}</div></a>
   <div class="chips">${c.vk.map(k=>`<button class="chip" data-v="${esc(k)}" style="${k===S.v?'border-color:var(--ac);color:var(--ac)':''}">${esc(k)} · NM ${money(mk(c,k))}${shaky(c,k)?' ⚠':''}</button>`).join('')}<button class="chip" id="hwish"></button></div>
   <div class="panel match" id="frp"></div>
   <details class="fold" open id="rfold"><summary><span id="h"></span></summary><div class="foldbody">
@@ -512,7 +512,7 @@ function draw(){
   a.sort(s==='lo'?(x,y)=>x.a-y.a:s==='hi'?(x,y)=>y.a-x.a:s==='az'?(x,y)=>x.c.name.localeCompare(y.c.name):(x,y)=>Math.abs(x.a-T)-Math.abs(y.a-T));
   WS_CUR=myWishSet();a.splice(0,a.length,...ftFirst(a));const nf=FT.by.size?FT.nf:0;
   {const tail=a.splice(nf),w1=tail.filter(x=>WS_CUR.has(x.c.i));a.push(...w1,...tail.filter(x=>!WS_CUR.has(x.c.i)));var nw=w1.length}
-  $('#h').textContent=`${a.length}${a.length!==S.alts.length?' of '+S.alts.length:''} cards from ${money(S.lo)} to ${money(S.hi)} (Near Mint market price)`;
+  $('#h').textContent=`${a.length}${a.length!==S.alts.length?' of '+S.alts.length:''} cards from ${money(S.lo)} to ${money(S.hi)}`;
   $('#sim').innerHTML=a.slice(0,S.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 On your friends\' lists ('+nf+')</div>':'')+(nw&&n===nf?'<div class="gh">♥ On your wishlist ('+nw+')</div>':'')+((nf||nw)&&n===nf+nw?'<div class="gh">Other cards</div>':'')+`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}<br>Near Mint · ${esc(x.k)}</div><div><span class="tag">${money(x.a)}</span>${shaky(x.c,x.k)?' <span class="warn">⚠ uncertain</span>':''}</div><span class="chip sm wl${wlOn(x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" style="display:block;margin-top:8px;text-align:center">${wlOn(x.c.i)?'♥ On wishlist':'♡ Add to wishlist'}</span></a>`).join('')||'<p class="mu">No cards in this range. Try a wider range.</p>';
   const left=a.length-S.shown;
   $('#more').hidden=left<=0;$('#more').textContent=`Show more (${left} left)`;WS_CUR=null}
