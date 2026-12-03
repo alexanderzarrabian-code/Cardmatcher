@@ -614,15 +614,15 @@ async function brLoad(kind){
 function brInvite(){const u=ACC.handle?profileLink(ACC.handle):linkBase();shareUrl(u,'Join me on Binder Buddy')}
 function brEmpty(msg){return `<p class="mu">${msg}</p><button class="btn alt" data-inv="1">📨 Invite a friend</button>`}
 function brProfile(h){closeModal();setTimeout(()=>{showTab('friends');fvGo('profile',{handle:h})},350)}
-function brTile(c,sub,extra,attr){return `<button class="tl" ${attr} style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:6px 8px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:38px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${sub}</div>${extra||''}</div><span class="mu">›</span></button>`}
+function brTile(c,sub,extra,attr){return `<button class="tl" ${attr} style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:4px 8px;margin-bottom:6px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:32px;flex:0 0 32px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${sub}</div>${extra||''}</div><span class="mu">›</span></button>`}
 function brOwners(a){return a.slice(0,3).map(o=>'@'+esc(o)).join(', ')+(a.length>3?' +'+(a.length-3):'')}
 async function brRender(){
   const el=$('#browseView'),my=++BR.rid;
-  const chips=[['binders','📒 Binders'],['wish','♡ Wishlists'],['trade','🔄 Trade lists']];
+  const chips=[['binders','📒 Binders'],['wish','♡ Wishlists'],['trade','🔄 Trades']];
   const ph={cards:'Search a card name',binders:'Search binders or @name',wish:'Search wanted cards',trade:'Search cards for trade'}[BR.chip];
-  el.innerHTML=`<h3 style="margin:8px 0">Explore</h3><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="width:100%;margin-bottom:8px"><div class="chips" style="margin:0 0 6px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible">${chips.map(c=>`<button class="chip${BR.chip===c[0]?' on':''}" data-bc="${c[0]}">${c[1]}</button>`).join('')}</div><div class="chips" style="margin:0 0 10px">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<button class="chip sm${BR.scope===c[0]?' on':''}" data-bs="${c[0]}">${c[1]}</button>`).join('')}</div><div id="brbody"><p class="mu">Loading…</p></div>`;
+  el.innerHTML=`<h3 style="margin:8px 0">Explore</h3><div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:nowrap"><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="flex:1;min-width:0"><select id="brscope" aria-label="Who">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<option value="${c[0]}"${BR.scope===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></div><div class="chips" style="margin:0 0 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible">${chips.map(c=>`<button class="chip${BR.chip===c[0]?' on':''}" data-bc="${c[0]}">${c[1]}</button>`).join('')}</div><div id="brbody"><p class="mu">Loading…</p></div>`;
   el.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{BR.chip=b.dataset.bc;brRender()});
-  el.querySelectorAll('[data-bs]').forEach(b=>b.onclick=()=>{BR.scope=b.dataset.bs;brRender()});
+  $('#brscope').onchange=e=>{BR.scope=e.target.value;brRender()};
   const body=$('#brbody');
   let tr=null,wn=null,bi=null;
   try{
@@ -644,12 +644,12 @@ async function brRender(){
     if(BR.chip==='binders'){
       const w=toks().map(t=>t.replace(/^@/,''));
       const L=bi.binders.filter(b=>brScope(b.rel)&&(!w.length||w.every(t=>b.name.toLowerCase().includes(t)||b.owner.includes(t))));
-      body.innerHTML=L.length?L.map((b,i)=>`<button class="frow btnrow" data-bb="${i}">${coverHtml(b.cover)}<div style="flex:1;min-width:0"><b>${esc(b.name)}</b><div class="mu">@${esc(b.owner)} · ${b.cnt} card${b.cnt===1?'':'s'}${b.rel==='friend'?' · 👥':''} · ${ago(b.updated)}</div></div><span class="mu">›</span></button>`).join(''):brEmpty('No binders here yet. Be the first: share one of yours, or invite a friend to join.');
+      body.innerHTML=L.length?L.map((b,i)=>`<button class="frow btnrow" data-bb="${i}">${coverHtml(b.cover,2)}<div style="flex:1;min-width:0"><b>${esc(b.name)}</b>${b.rel==='friend'?' 👥':''}<div class="mu">@${esc(b.owner)} · ${b.cnt} card${b.cnt===1?'':'s'} · ${agoS(b.updated)}</div></div><span class="mu">›</span></button>`).join(''):brEmpty('No binders here yet. Be the first: share one of yours, or invite a friend to join.');
       body.querySelectorAll('[data-bb]').forEach(b=>b.onclick=()=>{const x=L[+b.dataset.bb];showTab('friends');fvGo('binder',{owner:x.owner,id:x.id,via:'br'})});return}
     if(BR.chip==='trade'){
       const owners=tr.owners.filter(o=>brScope(o.rel)).map(o=>{const lists=o.lists.map(l=>({...l,items:l.items.filter(x=>cardOk(cardById(x.i)))})).filter(l=>l.items.length);
         const n=lists.reduce((t,l)=>t+l.items.length,0),hits=lists.reduce((t,l)=>t+l.items.filter(x=>wish.has(x.i)).length,0);return {...o,lists,n,hits}}).filter(o=>o.n).sort((a,b)=>b.hits-a.hits||b.n-a.n);
-      body.innerHTML=owners.length?owners.map((o,oi)=>`<details class="fold"${q||o.hits?' open':''}><summary>@${esc(o.owner)} <span class="mu">(${o.n} card${o.n===1?'':'s'}${o.hits?' · '+o.hits+' you want':''}${o.rel==='friend'?' · 👥':''})</span></summary><div class="foldbody"><button class="chip sm" data-bp="${esc(o.owner)}" style="margin-bottom:6px">View profile</button>${o.lists.map((l,li)=>`<div class="mu" style="margin:4px 0 6px"><b>${esc(l.name)}</b></div>${l.items.map((x,xi)=>{const c=cardById(x.i);if(!c)return '';const m=c.v[x.k]?c.v[x.k][0]:0;return brTile(c,esc(c.set)+' · #'+esc(c.number),(wish.has(x.i)?'<span class="tag hit">🎯 You want this</span> ':'')+`<span class="mu">${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}</span>`,`data-bt="${oi}|${li}|${xi}"`)}).join('')}`).join('')}</div></details>`).join(''):brEmpty('No trade lists to show yet. Invite a friend to start swapping.');
+      body.innerHTML=owners.length?owners.map((o,oi)=>`<details class="fold"${q||o.hits?' open':''}><summary>@${esc(o.owner)}${o.rel==='friend'?' 👥':''} <span class="mu">· ${o.n} card${o.n===1?'':'s'}${o.hits?' · 🎯 '+o.hits+' you want':''}</span></summary><div class="foldbody">${o.lists.map((l,li)=>`<div class="row mu" style="margin:${li?'8px':'0'} 0 6px;justify-content:space-between;align-items:center"><b>${esc(l.name)}</b>${li?'':`<button class="chip sm" data-bp="${esc(o.owner)}">View profile</button>`}</div>${l.items.map((x,xi)=>{const c=cardById(x.i);if(!c)return '';const m=c.v[x.k]?c.v[x.k][0]:0;return brTile(c,esc(c.set)+' · #'+esc(c.number),(wish.has(x.i)?'<span class="tag hit">🎯 You want this</span> ':'')+`<span class="mu">${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}</span>`,`data-bt="${oi}|${li}|${xi}"`)}).join('')}`).join('')}</div></details>`).join(''):brEmpty('No trade lists to show yet. Invite a friend to start swapping.');
       body.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>brProfile(b.dataset.bp));
       body.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{const [oi,li,xi]=b.dataset.bt.split('|').map(Number),o=owners[oi],x=o.lists[li].items[xi];fvCardMenu(o.owner,x.i,x.k,x.p||0,o.rel)});return}
     if(BR.chip==='wish'){
@@ -1351,6 +1351,7 @@ async function bShareImage(b){
 // ================= Friends tab =================
 const visLabel=v=>v==='public'?'🌐 Public':v==='friends'?'👥 Friends only':'🔒 Private';
 const fmtCode=c=>String(c).replace(/(.{5})(?=.)/g,'$1-');
+const agoS=ts=>{const m=Math.max(0,Math.floor((Date.now()-ts)/60000));if(m<1)return'now';if(m<60)return m+'m';const h=Math.floor(m/60);if(h<24)return h+'h';return Math.floor(h/24)+'d'};
 const ago=ts=>{const m=Math.max(0,Math.floor((Date.now()-ts)/60000));if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.floor(m/60);if(h<24)return h+' h ago';const d=Math.floor(h/24);return d+' day'+(d>1?'s':'')+' ago'};
 const tcgImg=i=>'https://tcgplayer-cdn.tcgplayer.com/product/'+(+i)+'_200w.jpg';
 let FVOFF=0;const fvBadge=(n,inbox,dm)=>{FVREQ=n||0;if(inbox!==undefined)FVOFF=inbox||0;if(dm!==undefined)FVDM=dm||0;tabLabel()};
@@ -1456,7 +1457,7 @@ function fvGo(view,args,fromPop){const from=FV.view;Object.assign(FV,{view,handl
 const fvEl=()=>$('#friendsView');
 function fvRender(){const my=++FV.rid;({home:fvHome,profile:fvProfile,binder:fvBinder,browse:fvBrowse,offer:fvOffer,inbox:fvInbox}[FV.view]||fvHome)(my)}
 function fvErr(msg){fvEl().innerHTML=`<button class="chip" id="fvback">← Back</button><p class="mu">${esc(msg)}</p>`;$('#fvback').onclick=fvBack}
-const coverHtml=a=>`<div class="cov">${(a||[]).slice(0,4).map(i=>`<img src="${esc(tcgImg(i))}" loading="lazy" alt="">`).join('')}</div>`;
+const coverHtml=(a,n)=>`<div class="cov">${(a||[]).slice(0,n||4).map(i=>`<img src="${esc(tcgImg(i))}" loading="lazy" alt="">`).join('')}</div>`;
 
 async function fvHome(my){
   const el=fvEl();
