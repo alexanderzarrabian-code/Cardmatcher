@@ -850,7 +850,7 @@ async function bRender0(load){
   v.innerHTML=`<div class="row" style="align-items:center"><select id="bsel">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="chip" id="bnew" aria-label="New binder">＋</button><button class="chip" id="bmore" aria-label="More">⋯</button></div>
   <div class="bsm" style="flex-direction:column;text-align:center;gap:8px"><div><div class="big">${money(tv)}</div><div class="sub">Page ${m0(pv)}</div></div><button class="chip" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button></div>${bTrend(b,tv)}
   ${BD.sel?'<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">Moving a card: tap the pocket to move it to. <button class="chip" id="bcancel">Cancel</button></p>':''}
-  <div class="bgrid${b.cols>=4?' wide':''}" style="grid-template-columns:repeat(${b.cols},1fr);max-width:${b.cols*98+12+(b.cols-1)*4}px">${pg.map((r,i)=>{
+  <div class="bgrid wide" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{
     const c=r&&cardById(r.i);
     if(!r)return `<button class="pk" data-i="${i}">＋</button>`;
     if(!c)return `<button class="pk has" data-i="${i}"><span style="font-size:11px">card not found</span></button>`;
@@ -1864,7 +1864,7 @@ async function fvBinder(my){
   el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 2px">${esc(g.name)}</h3><div class="mu">by @${esc(g.owner)} · ${visLabel(g.vis)} · updated ${ago(g.updated)}</div>${g.owner!==ACC.handle&&g.rel==='none'?`<div class="row" style="margin:6px 0"><button class="chip sm" id="fvprof">➕ Add @${esc(g.owner)} as a friend</button></div>`:''}
   <p class="btot"><b>Page ${money(pv)}</b> · Binder ${money(tv)} · ${cnt} card${cnt===1?'':'s'}${wc?`<br><span>♡ Wishlist ${money(wl)} · ${wc} card${wc===1?'':'s'}</span>`:''}</p>
   <div class="row" style="align-items:center;justify-content:center;gap:10px;margin:6px 0"><button class="chip" id="fbprev"${idx===0?' disabled':''}>◀</button><b>Page ${idx+1} of ${b.pages.length}</b><button class="chip" id="fbnext"${idx>=b.pages.length-1?' disabled':''}>▶</button></div>
-  <div class="bgrid${b.cols>=4?' wide':''}" style="grid-template-columns:repeat(${b.cols},1fr);max-width:${b.cols*98+12+(b.cols-1)*4}px">${pg.map((r,i)=>{
+  <div class="bgrid wide" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{
     const c=r&&cardById(r.i);
     if(!r)return '<div class="pk" style="cursor:default"></div>';
     if(!c)return '<div class="pk has"><span style="font-size:11px">card not found</span></div>';
