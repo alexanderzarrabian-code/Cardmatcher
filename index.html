@@ -1571,9 +1571,9 @@ async function fvOffer(my){
   el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 4px">${ttl}</h3>
   <p class="mu" style="margin-top:0">${OF.kind==='request'&&!OF.counter?'Tick the card(s) you would like. Offer something back if you want to.':'Tick what you would get and what you would give.'}</p>
   <div class="panel" id="oftot" style="text-align:center;margin:8px 0">${offTot()}</div>
-  <details class="fold ofsec" data-of="get"${OF.topen?' open':''}><summary>You get from @${esc(OF.to)} <span class="mu" id="ogsum">${sideSum(OF.get)}</span></summary><div class="foldbody">${theirs.length?theirs.map(x=>row(x,'get',OF.get)).join(''):`<p class="mu">@${esc(OF.to)} has nothing listed right now. You can still add a card by name.</p>`}
+  <details class="fold ofsec own" data-of="get"${OF.topen?' open':''}><summary>You get from @${esc(OF.to)} <span class="mu" id="ogsum">${sideSum(OF.get)}</span></summary><div class="foldbody"><div class="scrl ofl">${theirs.length?theirs.map(x=>row(x,'get',OF.get)).join(''):`<p class="mu">@${esc(OF.to)} has nothing listed right now. You can still add a card by name.</p>`}</div>
   <button class="chip sm" id="ofaddget" style="margin:2px 0 6px">＋ Add card by name</button></div></details>
-  <details class="fold ofsec" data-of="give"${OF.gopen?' open':''}><summary>You give${OF.kind==='request'&&!OF.counter?' (optional)':''} <span class="mu" id="ogvsum">${sideSum(OF.give)}</span></summary><div class="foldbody">${mine.length?mine.map(x=>row(x,'give',OF.give)).join(''):'<p class="mu">Nothing on your trade lists yet. Add cards by name, or build a list in the Trade tab.</p>'}
+  <details class="fold ofsec own" data-of="give"${OF.gopen?' open':''}><summary>You give${OF.kind==='request'&&!OF.counter?' (optional)':''} <span class="mu" id="ogvsum">${sideSum(OF.give)}</span></summary><div class="foldbody"><div class="scrl ofl">${mine.length?mine.map(x=>row(x,'give',OF.give)).join(''):'<p class="mu">Nothing on your trade lists yet. Add cards by name, or build a list in the Trade tab.</p>'}</div>
   <button class="chip sm" id="ofaddgive" style="margin:2px 0 6px">＋ Add card by name</button></div></details>
   <div class="mu" style="margin:12px 0 -4px;font-weight:700;font-size:13px">Add cash to even it out (optional)</div><div class="ofcash"><label>You add $<input id="ofc1" type="number" inputmode="decimal" min="0" step="0.5" value="${OF.cash>0?OF.cash:''}" placeholder="0"></label><label>They add $<input id="ofc2" type="number" inputmode="decimal" min="0" step="0.5" value="${OF.cash<0?-OF.cash:''}" placeholder="0"></label></div>
   <div class="row" style="margin:8px 0"><button class="chip sm" id="ofnotebtn"${OF.note?' hidden':''}>＋ Add a note (optional)</button><input id="ofnote" type="text" maxlength="300" placeholder="Add a note (e.g. can meet Saturday?)" value="${esc(OF.note)}"${OF.note?'':' hidden'}></div>
@@ -1582,7 +1582,8 @@ async function fvOffer(my){
   $('#fvback').onclick=fvBack;
   el.querySelectorAll('[data-ofs]').forEach(cb=>cb.onchange=()=>{const [side,i,k,pr]=cb.dataset.ofs.split('|'),arr=OF[side],x={i:+i,k,p:+pr||0},n=arr.findIndex(y=>OFK(y)===OFK(x));
     if(cb.checked&&n<0)arr.push(x);else if(!cb.checked&&n>=0)arr.splice(n,1);$('#oftot').innerHTML=offTot();$('#ogsum').textContent=sideSum(OF.get);$('#ogvsum').textContent=sideSum(OF.give)});
-  el.querySelectorAll('details[data-of]').forEach(d=>d.ontoggle=()=>{if(d.dataset.of==='give')OF.gopen=d.open;else OF.topen=d.open});
+  const ofsz=()=>{const ds=[...el.querySelectorAll('details[data-of]')],n=ds.filter(d=>d.open).length;ds.forEach(d=>{const l=d.querySelector('.ofl');if(l)l.style.maxHeight=Math.round(innerHeight*(n>1?.25:.42))+'px'})};
+  el.querySelectorAll('details[data-of]').forEach(d=>d.ontoggle=()=>{if(d.dataset.of==='give')OF.gopen=d.open;else OF.topen=d.open;ofsz()});ofsz();
   const cash=()=>{OF.cash=(parseFloat($('#ofc1').value)||0)-(parseFloat($('#ofc2').value)||0);$('#oftot').innerHTML=offTot()};
   $('#ofc1').oninput=cash;$('#ofc2').oninput=cash;
   $('#ofnote').oninput=e=>{OF.note=e.target.value};$('#ofnotebtn').onclick=e=>{e.target.hidden=true;const n=$('#ofnote');n.hidden=false;n.focus()};
