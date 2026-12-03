@@ -42,7 +42,7 @@ h3{font:900 17px/1.2 "Arial Black","Trebuchet MS",system-ui,sans-serif;margin:18
 .hero{display:flex;gap:12px;background:var(--card);border:4px solid transparent;border-radius:16px;padding:12px;margin:14px 0;box-shadow:var(--shadow);animation:pop .35s ease-out;
   background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--gold),var(--ac),var(--gold)) border-box}
 @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}
-.hero img{flex:0 0 110px;width:110px;height:auto;align-self:flex-start;border-radius:8px;box-shadow:0 0 14px color-mix(in srgb,var(--ac) 50%,transparent)}
+.hero img{flex:0 0 84px;width:84px;height:auto;align-self:flex-start;border-radius:8px;box-shadow:0 0 14px color-mix(in srgb,var(--ac) 50%,transparent)}
 .price{display:inline-block;font:900 26px/1 "Arial Black",system-ui,sans-serif;color:#052e1f;background:linear-gradient(135deg,var(--aqua),var(--aqt));padding:6px 12px;border-radius:12px;margin:4px 0;box-shadow:0 0 16px rgba(52,211,153,.4)}
 .warn{display:inline-block;color:#4a3000;background:#ffd54a;border:2px solid #d99a00;border-radius:8px;padding:2px 8px;font-size:12.5px;font-weight:800;margin:3px 0}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -466,20 +466,17 @@ function render(){
   const c=S.card,v=c.v[S.v],p=v[0];
   S.budget=p;
   $('#out').innerHTML=`${S.list.length>1?'<button class="chip" id="back">← Back to matches</button>':''}
-  <div class="hero"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div><div class="mu"><b>Near Mint · ${esc(S.v)}</b><br>TCGplayer market price. Other conditions sell for less.</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}<div class="mu">Lowest listing ${v[1]!=null?money(v[1]):'n/a'} · prices as of ${esc(asOf())}</div><a href="${esc(link(c,S.v))}" target="_blank" rel="noopener" class="mu">Open this version on TCGplayer ↗</a></div></div>
-  <div class="chips">${c.vk.map(k=>`<button class="chip" data-v="${esc(k)}" style="${k===S.v?'border-color:var(--ac);color:var(--ac)':''}">${esc(k)} · NM ${money(mk(c,k))}${shaky(c,k)?' ⚠':''}</button>`).join('')}</div>
-  <div class="row" style="margin:6px 0"><button class="chip" id="hwish"></button></div>
+  <div class="hero"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div><div class="mu"><b>Near Mint · ${esc(S.v)}</b> · TCGplayer market</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}<div class="mu">Low ${v[1]!=null?money(v[1]):'n/a'} · as of ${esc(asOf())} · <a href="${esc(link(c,S.v))}" target="_blank" rel="noopener">TCGplayer ↗</a></div></div></div>
+  <div class="chips">${c.vk.map(k=>`<button class="chip" data-v="${esc(k)}" style="${k===S.v?'border-color:var(--ac);color:var(--ac)':''}">${esc(k)} · NM ${money(mk(c,k))}${shaky(c,k)?' ⚠':''}</button>`).join('')}<button class="chip" id="hwish"></button></div>
   <div class="panel match" id="frp"></div>
   <details class="fold" open id="rfold"><summary><span id="h"></span></summary><div class="foldbody">
-  <p class="mu" style="margin:0 0 8px">Each price is the TCGplayer market price for Near Mint in the printing shown. Tap a card to open that version on TCGplayer.</p>
   <div class="row mu">Sort <select id="sort"><option value="near">Closest price</option><option value="lo">Low to high</option><option value="hi">High to low</option><option value="az">A to Z</option></select></div>
-  <label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="incl" ${S.incl?'checked':''}> Include cards with uncertain prices ⚠</label>
   <div id="fbar"></div>
   <div class="grid" id="sim"></div><button class="btn" id="more" style="margin-top:10px" hidden></button></div></details>`;
   if($('#back'))$('#back').onclick=picker;
   document.querySelectorAll('.chip[data-v]').forEach(b=>b.onclick=()=>{S.v=b.dataset.v;render()});
-  $('#sort').onchange=draw;$('#incl').onchange=e=>{S.incl=e.target.checked;findAlts();draw()};$('#more').onclick=()=>{S.shown+=60;draw()};
-  const wlab=()=>{const on=T.wish.some(x=>x.i===c.i);const h=$('#hwish');h.className='chip'+(on?' on':'');h.textContent=on?'♡ On your wishlist (tap to remove)':'♡ Add to my wishlist'};wlab();
+  $('#sort').onchange=draw;$('#more').onclick=()=>{S.shown+=60;draw()};
+  const wlab=()=>{const on=T.wish.some(x=>x.i===c.i);const h=$('#hwish');h.className='chip'+(on?' on':'');h.textContent=on?'♥ On wishlist':'♡ Add to wishlist'};wlab();
   $('#hwish').onclick=()=>{const n=T.wish.findIndex(x=>x.i===c.i);if(n>=0)T.wish.splice(n,1);else T.wish.push({i:c.i,k:S.v});tSave();wlab();toast(n>=0?'Removed from wishlist':'Added to your wishlist')};
   findAlts();draw();fillFriendPanel()}
 
@@ -497,6 +494,7 @@ const wlOn=i=>T.wish.some(w=>w.i===i);
 function draw(){
   const s=$('#sort').value,T=S.budget,a=fApply(S.alts,S.f);
   fRender($('#fbar'),S.f,S.alts,()=>{S.shown=60;draw()});
+  if(!$('#incl')&&$('#fbar .fbar')){const fb=$('#fbar .fbar'),l=document.createElement('label');l.className='mu';l.style.cssText='display:block;margin:2px 0 10px';l.innerHTML='<input type="checkbox" id="incl"> Include cards with uncertain prices ⚠';const ck=l.firstChild;ck.checked=!!S.incl;ck.onchange=e=>{S.incl=e.target.checked;findAlts();draw()};fb.insertBefore(l,fb.lastElementChild)}
   a.sort(s==='lo'?(x,y)=>x.a-y.a:s==='hi'?(x,y)=>y.a-x.a:s==='az'?(x,y)=>x.c.name.localeCompare(y.c.name):(x,y)=>Math.abs(x.a-T)-Math.abs(y.a-T));
   WS_CUR=myWishSet();a.splice(0,a.length,...ftFirst(a));const nf=FT.by.size?FT.nf:0;
   {const tail=a.splice(nf),w1=tail.filter(x=>WS_CUR.has(x.c.i));a.push(...w1,...tail.filter(x=>!WS_CUR.has(x.c.i)));var nw=w1.length}
@@ -571,7 +569,7 @@ function sheetMatch(r){
 function friendPanelInner(c){
   if(!ACC.handle)return '<p class="mu" style="margin:0">Sign in on the Friends tab to see which friends have this card or want it.</p>';
   const have=FT.by.get(c.i)||[],want=FW.by.get(c.i)||[];
-  if(!have.length&&!want.length)return '<p class="mu" style="margin:0">None of your friends have this listed or are looking for it.</p>';
+  if(!have.length&&!want.length)return '';
   return (have.length?`<b>👥 Friends who have it (${have.length})</b>`+have.map(x=>{const m=c.v[x.k]?c.v[x.k][0]:0;return `<div class="frow" style="margin-top:6px"><div style="flex:1;min-width:0"><b>@${esc(x.o)}</b> <span class="tag">${MODE_TXT[x.m]||'Trade or sale'}</span><div class="mu">${esc(x.ln)} · ${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m)+' market':'no price')}</div></div><span style="display:flex;gap:6px;flex-direction:column"><button class="chip on" data-fgo="${esc(x.o)}|${esc(x.l)}">Go to list</button><button class="chip" data-req="${esc(x.o)}|${x.i}|${esc(x.k)}|${x.p||0}">Request</button></span></div>`}).join(''):'')
    +(want.length?`<div style="margin-top:${have.length?10:0}px"><b>🎁 Friends looking for it (${owners(want).length})</b><div class="mu">${owners(want).map(o=>'@'+esc(o)).join(', ')}</div></div>`:'')}
 function fillFriendPanel(){const e=$('#frp');if(e&&S.card)e.innerHTML=friendPanelInner(S.card)}
@@ -1768,8 +1766,8 @@ function pmFor(h){
   return {n:get.length+give.length,get,give}}
 function pmHtml(h){
   const m=pmFor(h);if(!m.n)return '';
-  const side=(arr,t)=>arr.length?`<div class="mu" style="margin:4px 0 2px">${t}</div>`+arr.map(x=>{const c=cardById(x.i);return c?`<div class="tl" style="padding:4px 0"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:32px"><div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(c.name)}</b><div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div></div>`:''}).join(''):'';
-  return `<div class="panel match-card" style="margin-top:8px"><b>🎯 You match with @${esc(h)}</b>${side(m.get,'You could get')}${side(m.give,'You could give')}<button class="btn" id="pmgo" style="margin-top:8px">🤝 Start trade with these ${m.n===1?'card':m.n+' cards'}</button></div>`}
+  const side=(arr,t)=>`<div style="flex:1;min-width:0"><div class="mu" style="margin:0 0 2px">${t}</div>`+(arr.length?arr.map(x=>{const c=cardById(x.i);return c?`<div class="tl" style="padding:3px 0;gap:6px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:26px"><b style="font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</b></div>`:''}).join(''):'<div class="mu">—</div>')+'</div>';
+  return `<div class="panel match-card" style="margin-top:8px;padding:8px 10px"><b>🎯 You match with @${esc(h)}</b><div class="row" style="gap:10px;align-items:flex-start;margin-top:4px">${side(m.get,'You could get')}${side(m.give,'You could give')}</div><button class="btn" id="pmgo" style="margin-top:8px">🤝 Start trade · ${m.n} card${m.n===1?'':'s'}</button><div style="text-align:center;margin-top:6px"><button class="chip sm" id="fmoffer">Make a different offer</button></div></div>`}
 async function fvProfile(my){
   const el=fvEl();el.innerHTML='<p class="mu">Loading…</p>';
   let l;try{l=await api('list_user',{handle:FV.handle})}catch(e){if(my!==FV.rid)return;fvErr(e.message);return}
@@ -1780,8 +1778,8 @@ async function fvProfile(my){
   const chips=(rel==='friend'?'<button class="chip sm" id="fmmsg">💬 Message</button>':'')+'<button class="chip sm" id="fvplink">🔗 Share</button>'+(rel!=='self'&&ACC.handle?'<button class="chip sm" id="fmore">⚑ Report</button>':'')+(rel==='friend'?'<button class="chip sm" id="frm">Remove</button>':'');
   el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 8px">@${esc(l.handle)}${rel==='friend'?' <span class="mu" style="font-size:13px;font-weight:600">✓ Friends</span>':''}</h3><div class="crow2">${chips}</div>${relTop}
   ${rel==='friend'?pmHtml(l.handle):''}
-  ${rel==='friend'?'<button class="btn'+(pmFor(l.handle).n?' alt':'')+'" id="fmoffer" style="margin-top:8px">🤝 Make an offer</button>':''}
-  <h3>Binders</h3>${l.binders.length?l.binders.map(b=>`<button class="frow btnrow" data-b="${esc(b.id)}">${coverHtml(b.cover)}<div style="flex:1;min-width:0"><b>${esc(b.name)}</b><div class="mu">${b.cnt} card${b.cnt===1?'':'s'} · ${visLabel(b.vis)} · ${ago(b.updated)}</div></div><span class="mu">›</span></button>`).join(''):`<p class="mu">No binders to show yet.${rel==='friend'||rel==='self'?'':' Friends-only binders appear once you are friends.'}</p>`}`;
+  ${rel==='friend'&&!pmFor(l.handle).n?'<button class="btn" id="fmoffer" style="margin-top:8px">🤝 Make an offer</button>':''}
+  <details class="fold" style="margin-top:12px"><summary>Binders <span class="mu">(${l.binders.length})</span></summary><div class="foldbody">${l.binders.length?l.binders.map(b=>`<button class="frow btnrow" data-b="${esc(b.id)}">${coverHtml(b.cover)}<div style="flex:1;min-width:0"><b>${esc(b.name)}</b><div class="mu">${b.cnt} card${b.cnt===1?'':'s'} · ${visLabel(b.vis)} · ${ago(b.updated)}</div></div><span class="mu">›</span></button>`).join(''):`<p class="mu">No binders to show yet.${rel==='friend'||rel==='self'?'':' Friends-only binders appear once you are friends.'}</p>`}</div></details>`;
   el.insertAdjacentHTML('beforeend',fvTradeHtml(l));
   if(FV.focus){const d=el.querySelector('details[data-lid="'+FV.focus+'"]');if(d){d.open=true;setTimeout(()=>d.scrollIntoView({block:'start'}),50)}}
   $('#fvplink').onclick=()=>shareUrl(profileLink(l.handle),'@'+l.handle+' on Binder Buddy');
