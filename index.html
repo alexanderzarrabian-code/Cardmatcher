@@ -825,7 +825,7 @@ async function bRender0(load){
   const pg=b.pages[BD.page];
   const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
   v.innerHTML=`<div class="row" style="align-items:center"><select id="bsel">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="chip" id="bnew" aria-label="New binder">＋</button><button class="chip" id="bmore" aria-label="More">⋯</button></div>
-  <div class="bsm"><div><div class="big">${money(tv)}</div><div class="sub">Page ${m0(pv)}</div></div><button class="chip" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button></div>${bTrend(b,tv)}
+  <div class="bsm" style="flex-direction:column;text-align:center;gap:8px"><div><div class="big">${money(tv)}</div><div class="sub">Page ${m0(pv)}</div></div><button class="chip" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button></div>${bTrend(b,tv)}
   ${BD.sel?'<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">Moving a card: tap the pocket to move it to. <button class="chip" id="bcancel">Cancel</button></p>':''}
   <div class="bgrid${b.cols>=4?' wide':''}" style="grid-template-columns:repeat(${b.cols},1fr);max-width:${b.cols*98+12+(b.cols-1)*4}px">${pg.map((r,i)=>{
     const c=r&&cardById(r.i);
@@ -833,7 +833,8 @@ async function bRender0(load){
     if(!c)return `<button class="pk has" data-i="${i}"><span style="font-size:11px">card not found</span></button>`;
     const val=c.v[r.k]?c.v[r.k][0]:0;
     return `<button class="pk has${r.w?' wish':''}${pkMk(r).cls}${BD.sel&&BD.sel.p===BD.page&&BD.sel.i===i?' sel':''}" data-i="${i}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${r.w?'<span class="heart">♡</span>':''}${pkMk(r).html}${isListed(r)?'<span class="lbadge">🏷 Listed</span>':''}${r.q?'<span class="qm">check</span>':''}<span class="pp">${val>0?money(val):'—'}${shaky(c,r.k)?' ⚠':''}</span></button>`}).join('')}</div>
-  <div class="bnav"><button class="chip" id="bprev"${BD.page===0?' disabled':''}>◀</button><b style="white-space:nowrap">Page ${BD.page+1}/${b.pages.length}</b><button class="chip" id="bnext"${BD.page>=b.pages.length-1?' disabled':''}>▶</button><button class="chip" id="baddp" aria-label="Add page">＋ Page</button><button class="chip" id="bfill" aria-label="Fill page from photo">📷</button></div>`;
+  <div class="bnav"><button class="chip" id="bprev"${BD.page===0?' disabled':''}>◀</button><b style="white-space:nowrap">Page ${BD.page+1}/${b.pages.length}</b><button class="chip" id="bnext"${BD.page>=b.pages.length-1?' disabled':''}>▶</button><button class="chip" id="baddp" aria-label="Add page">＋ Page</button></div>
+  <button class="btn" id="bfill" style="margin-top:6px">📷 Scan a photo to fill this page</button>`;
   $('#bsel').onchange=e=>{BD.cur=e.target.value;BD.page=0;BD.sel=null;bSave();bRender()};
   $('#bnew').onclick=bNewDlg;
   $('#bvis').onclick=()=>bVisDlg(b);
