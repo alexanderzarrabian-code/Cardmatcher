@@ -171,6 +171,7 @@ details.fold.own .tl,details.fold.own .trow,details.fold.own .trow2,details.fold
 details.fold.own .tl.hot,.gbox .tl.hot{border-color:color-mix(in srgb,var(--ac) 55%,var(--line))}.gbox .trow2[open]{border-color:var(--ac)}
 .gbox .frow{margin-bottom:8px}.gbox .row.gh2{display:flex}
 .trow2 img{width:40px!important;flex:0 0 40px!important}.trow2.bwr{cursor:pointer}.trow2.bwr>.sm{display:flex;align-items:center;gap:8px;padding:6px 8px}
+.trow2 .rbody{padding:2px 10px 10px 10px!important}.trow2 .rbody .chip.sm{white-space:nowrap;padding:6px 9px;font-size:12.5px}details.pset[open]{flex:1 0 100%;order:5}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -1116,8 +1117,8 @@ function tRow(r,side,i){
   const m=c.v[r.k]?c.v[r.k][0]:0,mine=side==='mine',asking=mine&&r.p>0&&(r.m==='sale'||r.m==='either');
   const icon=mine?(r.m==='sale'?'💵':r.m==='trade'?'🔄':'🔄💵'):'';
   return `<details class="trow2" data-rk="${esc(key)}"${T.ropen.has(key)?' open':''}><summary><img src="${esc(c.img)}" alt="" loading="lazy"><span class="rn"><b>${esc(c.name)}</b> <span class="mu">#${esc(c.number)}</span>${c.lang==='jp'?'<span class="lang">JP</span>':''}${mine&&ACC.handle&&FW.by.has(r.i)?'<span class="tag hot">🎁</span>':''}</span>${icon?`<span class="ri">${icon}</span>`:''}<span class="tp">${asking?'<span class="mu">ask</span> '+money(r.p):(m>0?money(m):'—')}${shaky(c,r.k)?' <span class="warn">⚠</span>':''}</span></summary>
-  <div class="rbody"><div class="mu">${esc(c.set)} · ${esc(r.k)}${mine&&ACC.handle&&FW.by.has(r.i)?`<br>🎁 ${ownTxt(FW.by.get(r.i))} wants this`:''}${m>0?`<br>Market ${money(m)}`:''}</div>
-  <div class="row" style="margin:8px 0 0;flex-wrap:wrap;align-items:center">${mine?`<button class="chip sm" data-act="tmode" data-i="${i}">${MODE_LBL[r.m||'either']} ⇄</button>`:''}${mine&&(r.m==='sale'||r.m==='either')?`<details class="pset"><summary class="chip sm">${r.p>0?'Asking '+money(r.p)+' · change':'＋ Set asking price'}</summary><div class="row" style="margin:6px 0 0;align-items:center"><span class="mu">Price $</span><input class="tpr" data-i="${i}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${m>0?m.toFixed(2):'ask'}" value="${r.p>0?r.p:''}"></div></details>`:''}${side==='wish'?`<a class="chip sm" target="_blank" rel="noopener" href="${esc(link(c,r.k))}" style="text-decoration:none">🛒 TCGplayer</a><button class="chip sm" data-wfind="${r.i}|${esc(r.k)}">🔎 Find on trade lists</button>`:''}<button class="chip sm" data-act="rm" data-side="${side}" data-i="${i}" style="margin-left:auto">✕ Remove</button></div></div></details>`}
+  <div class="rbody"><div class="mu">${esc(c.set)} · ${esc(r.k)}${mine&&ACC.handle&&FW.by.has(r.i)?`<br>🎁 ${ownTxt(FW.by.get(r.i))} wants this`:''}${asking&&m>0?`<br>Market ${money(m)}`:''}</div>
+  <div class="row" style="margin:8px 0 0;flex-wrap:wrap;align-items:center;gap:6px">${mine?`<button class="chip sm" data-act="tmode" data-i="${i}">${MODE_LBL[r.m||'either']} ⇄</button>`:''}${mine&&(r.m==='sale'||r.m==='either')?`<details class="pset"><summary class="chip sm">${r.p>0?'Asking '+money(r.p):'＋ Set price'}</summary><div class="row" style="margin:6px 0 0;align-items:center"><span class="mu">Price $</span><input class="tpr" data-i="${i}" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${m>0?m.toFixed(2):'ask'}" value="${r.p>0?r.p:''}"></div></details>`:''}${side==='wish'?`<a class="chip sm" target="_blank" rel="noopener" href="${esc(link(c,r.k))}" style="text-decoration:none">🛒 TCGplayer</a><button class="chip sm" data-wfind="${r.i}|${esc(r.k)}">🔎 Find trades</button>`:''}<button class="chip sm" data-act="rm" data-side="${side}" data-i="${i}" style="margin-left:auto">✕ Remove</button></div></div></details>`}
 const MODE_LBL={trade:'🔄 Trade',sale:'💵 Sale',either:'🔄💵 Both'};
 const MODE_NEXT={either:'trade',trade:'sale',sale:'either'};
 
@@ -1151,11 +1152,12 @@ async function tRender(load){
   if(load)await tEnsure();
   const v=$('#tradeView');if(!v)return;
   const wn=new Set(T.wish.map(r=>r.i).concat(binderWishes().map(r=>r.i))).size;
+  const _ws=scrollY,_sc=$('#tscr')?$('#tscr').scrollTop:0,_tab=v._tab;v._tab=T.tab;
   v.innerHTML=`<div class="seg"><button class="${T.tab==='wish'?'':'on'}" data-act="ttab" data-v="list">🔄 Trade lists</button><button class="${T.tab==='wish'?'on':''}" data-act="ttab" data-v="wish">♡ Wishlist (${wn})</button></div>
   <input id="tfile" class="pick" type="file" accept="image/*" capture="environment"><input id="tfile2" class="pick" type="file" accept="image/*" multiple>
   ${T.tab==='wish'?tWishHtml():tListHtml()}`;
   tWire();if(T.tab!=='wish')tResults();
-  tScr();setTimeout(tScr,80);if(!v._ts){v._ts=1;v.addEventListener('toggle',()=>setTimeout(tScr,30),true)}
+  tScr();if(_tab===T.tab){const sc=$('#tscr');if(sc)sc.scrollTop=_sc;scrollTo(0,_ws)}setTimeout(()=>{tScr();if(_tab===T.tab){const sc=$('#tscr');if(sc)sc.scrollTop=_sc;scrollTo(0,_ws)}},80);if(!v._ts){v._ts=1;v.addEventListener('toggle',()=>setTimeout(tScr,30),true)}
 }
 function tScr(){const l=$('#tscr'),v=$('#tradeView');if(!l||v.hidden)return;const f=l.closest('details.fold,.gbox'),below=f?Math.min(260,Math.max(0,v.getBoundingClientRect().bottom-f.getBoundingClientRect().bottom)):0;const top=l.getBoundingClientRect().top+scrollY;l.style.maxHeight=Math.max(150,innerHeight-top-96-below-8)+'px'}
 window.addEventListener('resize',()=>{try{tScr()}catch(e){}})
