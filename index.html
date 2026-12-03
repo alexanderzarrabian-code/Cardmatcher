@@ -159,7 +159,7 @@ details.fold[open]>summary{border-color:var(--line)!important}details.fold[open]
 .hero{border:2px solid var(--line)!important;background:var(--card)!important;box-shadow:var(--shadow)}
 .item{border:2px solid var(--line)!important;background:var(--card)!important}
 .chip[data-v]{color:var(--fg)}.chip[data-v^="Holofoil"]{background:linear-gradient(120deg,var(--chip),color-mix(in srgb,var(--ac) 14%,var(--chip)))}
-.ofsec>summary{background:none!important;border:0!important;padding:6px 2px!important;font-size:12.5px!important;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}.ofsec>summary .mu{text-transform:none;letter-spacing:0;font-weight:700;margin-left:auto}.ofsec>summary::after{margin-left:6px}.ofsec .foldbody{padding-top:2px}
+.ofsec>summary .mu{font-weight:700;font-size:14px;margin-left:auto}.ofsec>summary{font-size:16px!important}.ofsec>summary::after{font-size:18px;color:var(--ac)!important}.ofsec .foldbody{padding-top:8px}
 .ofcash{display:flex;gap:10px;margin:10px 0}.ofcash label{flex:1;display:flex;align-items:center;gap:6px;color:var(--mu);font-weight:700;font-size:14px;white-space:nowrap}.ofcash input{flex:1;min-width:0;width:100%;text-align:center;padding:9px 6px}
 .ofsend{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:5;padding:8px 0;background:linear-gradient(transparent,var(--bg) 30%)}
 </style>
@@ -1531,8 +1531,9 @@ function offerStart(to,o){o=o||{};
   closeModal();setTimeout(()=>{showTab('friends');fvGo('offer')},o.fromModal?400:0)}
 function offTot(){
   const g=offSum(OF.give),t=offSum(OF.get),c=OF.cash||0,mine=g+Math.max(0,c),theirs=t+Math.max(0,-c),d=mine-theirs;
-  const hint=!OF.give.length&&!OF.get.length?'Pick cards below':Math.abs(d)<0.005?'Even trade':d>0?`giving ${money(d)} more`:`<span style="color:var(--sa)">getting ${money(-d)} more</span>`;
-  return `<b>Get ${money(theirs)}</b>${c<0?` <span class="mu">(incl. ${money(-c)} cash)</span>`:''} · <b>Give ${money(mine)}</b>${c>0?` <span class="mu">(incl. ${money(c)} cash)</span>`:''} · <span class="mu">${hint}</span>`}
+  const none=!OF.give.length&&!OF.get.length;
+  const hint=none?'Pick cards below to see how the trade adds up.':Math.abs(d)<0.005?'Even trade.':d>0?`You are giving ${money(d)} more.`:`<span style="color:var(--sa);font-weight:800">You are getting ${money(-d)} more.</span>`;
+  return `<div style="display:flex;gap:10px"><div style="flex:1"><div class="mu" style="font-size:12.5px">You get</div><b style="font-size:20px">${money(theirs)}</b>${c<0?`<div class="mu" style="font-size:12px">incl. ${money(-c)} cash</div>`:''}</div><div style="flex:1"><div class="mu" style="font-size:12.5px">You give</div><b style="font-size:20px">${money(mine)}</b>${c>0?`<div class="mu" style="font-size:12px">incl. ${money(c)} cash</div>`:''}</div></div><div class="mu" style="margin-top:6px">${hint}</div>`}
 async function fvOffer(my){
   const el=fvEl();if(!OF.to||!ACC.handle){fvGo('home');return}
   el.innerHTML='<p class="mu">Loading…</p>';
@@ -1545,7 +1546,7 @@ async function fvOffer(my){
   for(const x of OF.give)if(!s2.has(OFK(x))){s2.add(OFK(x));mine.push(x)}
   await fvNeed([...theirs,...mine]);if(my!==FV.rid)return;
   const on=(arr,x)=>arr.some(y=>OFK(y)===OFK(x));
-  const sideSum=a=>a.length?'· '+a.length+' picked · '+money(offSum(a)):'· none picked';
+  const sideSum=a=>a.length?a.length+' picked · '+money(offSum(a)):'tap to choose';
   const row=(x,side,arr)=>{const c=cardById(x.i);if(!c)return '';return `<label class="trow ofr"><input type="checkbox" data-ofs="${side}|${x.i}|${esc(x.k)}|${x.p||0}"${on(arr,x)?' checked':''}><img src="${esc(c.img)}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(c.set)} · ${esc(x.k)}</div></div><div class="tp">${money(offVal(x))}</div></label>`};
   const ttl=OF.counter?'Counter @'+esc(OF.to)+"'s offer":OF.kind==='request'?'Request a card from @'+esc(OF.to):'Offer a trade to @'+esc(OF.to);
   el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 4px">${ttl}</h3>
@@ -1555,8 +1556,8 @@ async function fvOffer(my){
   <button class="chip sm" id="ofaddget" style="margin:2px 0 6px">＋ Add card by name</button></div></details>
   <details class="fold ofsec" data-of="give"${OF.gopen?' open':''}><summary>You give${OF.kind==='request'&&!OF.counter?' (optional)':''} <span class="mu" id="ogvsum">${sideSum(OF.give)}</span></summary><div class="foldbody">${mine.length?mine.map(x=>row(x,'give',OF.give)).join(''):'<p class="mu">Nothing on your trade lists yet. Add cards by name, or build a list in the Trade tab.</p>'}
   <button class="chip sm" id="ofaddgive" style="margin:2px 0 6px">＋ Add card by name</button></div></details>
-  <div class="ofcash"><label>You add $<input id="ofc1" type="number" inputmode="decimal" min="0" step="0.5" value="${OF.cash>0?OF.cash:''}" placeholder="0"></label><label>They add $<input id="ofc2" type="number" inputmode="decimal" min="0" step="0.5" value="${OF.cash<0?-OF.cash:''}" placeholder="0"></label></div>
-  <div class="row" style="margin:8px 0"><button class="chip sm" id="ofnotebtn"${OF.note?' hidden':''}>＋ Add a note</button><input id="ofnote" type="text" maxlength="300" placeholder="Add a note (e.g. can meet Saturday?)" value="${esc(OF.note)}"${OF.note?'':' hidden'}></div>
+  <div class="mu" style="margin:12px 0 -4px;font-weight:700;font-size:13px">Add cash to even it out (optional)</div><div class="ofcash"><label>You add $<input id="ofc1" type="number" inputmode="decimal" min="0" step="0.5" value="${OF.cash>0?OF.cash:''}" placeholder="0"></label><label>They add $<input id="ofc2" type="number" inputmode="decimal" min="0" step="0.5" value="${OF.cash<0?-OF.cash:''}" placeholder="0"></label></div>
+  <div class="row" style="margin:8px 0"><button class="chip sm" id="ofnotebtn"${OF.note?' hidden':''}>＋ Add a note (optional)</button><input id="ofnote" type="text" maxlength="300" placeholder="Add a note (e.g. can meet Saturday?)" value="${esc(OF.note)}"${OF.note?'':' hidden'}></div>
   <div class="ofsend"><button class="btn" id="ofsend">${OF.counter?'Send counter-offer':OF.kind==='request'?'Send request':'Send offer'}</button></div>
   <p class="mu" style="text-align:center;font-size:12px;margin:6px 0 0">⚠️ Meet in a public place and use tracked shipping. Binder Buddy doesn't handle payment or shipping.</p>`;
   $('#fvback').onclick=fvBack;
