@@ -162,7 +162,7 @@ details.fold[open]>summary{border-color:var(--line)!important}details.fold[open]
 .ofsec>summary .mu{font-weight:700;font-size:14px;margin-left:auto}.ofsec>summary{font-size:16px!important}.ofsec>summary::after{font-size:18px;color:var(--ac)!important}.ofsec .foldbody{padding-top:8px}
 .ofcash{display:flex;gap:10px;margin:10px 0}.ofcash label{flex:1;display:flex;align-items:center;gap:6px;color:var(--mu);font-weight:700;font-size:14px;white-space:nowrap}.ofcash input{flex:1;min-width:0;width:100%;text-align:center;padding:9px 6px}
 .ofsend{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:5;padding:8px 0;background:linear-gradient(transparent,var(--bg) 30%)}
-.scrl{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}details.match>.foldbody{overflow-y:auto;overscroll-behavior:contain}
+.scrl{overflow-y:auto;-webkit-overflow-scrolling:touch}details.match>.foldbody{overflow-y:auto}
 #flist .frow[hidden]{display:none}
 details.fold.own,.gbox{border:2px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;margin:10px 0}
 details.fold.own>summary{border:0!important;border-radius:0;background:none}details.fold.own[open]>summary{border-bottom:1px solid var(--line)!important}details.fold.own>.foldbody{padding:10px 10px 4px}
@@ -1141,11 +1141,11 @@ function tListHtml(){
   <div id="tfbar"></div><div id="tres"></div>`,false)}`}
 function tWishHtml(){
   const bw=binderWishes().filter(r=>!T.wish.some(x=>x.i===r.i));
-  return `<div class="gbox"><div class="lhead gh2"><div style="min-width:0"><b class="lname">♡ My wishlist</b><div class="mu">${T.wish.length} card${T.wish.length===1?'':'s'} · ${visLabel(tVis(wishObj))}</div></div><div class="row" style="margin:0;flex:0 0 auto"><button class="chip on" data-act="tadd">＋ Add</button><button class="chip" data-act="wvis" aria-label="Who can see">👁</button></div></div><div class="gb">
+  return `<div class="gbox"><div class="lhead gh2"><div style="min-width:0"><b class="lname">♡ My wishlist</b><div class="mu">${T.wish.length+bw.length} card${T.wish.length+bw.length===1?'':'s'} · ${visLabel(tVis(wishObj))}</div></div><div class="row" style="margin:0;flex:0 0 auto"><button class="chip on" data-act="tadd">＋ Add</button><button class="chip" data-act="wvis" aria-label="Who can see">👁</button></div></div><div class="gb">
   ${T.msg?`<p class="mu" id="tmsg" style="color:var(--ac)">${esc(T.msg)}</p>`:''}
   ${T.review.length?`<h3>Needs a quick look (${T.review.length})</h3>${T.review.map(rv=>`<div class="review"><b>${esc(rv.label||'Unknown card')}</b><div class="mu">${esc(rv.note||'Tap the right one:')}</div>${rv.pairs.map((p,n)=>`<button class="item pair" data-act="pair" data-r="${rv.id}" data-p="${n}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b><div class="mu">${esc(p.c.set)} · #${esc(p.c.number)}<br>${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-act="manual" data-r="${rv.id}">Search by name</button><button class="btn alt" data-act="skip" data-r="${rv.id}">Skip</button></div></div>`).join('')}`:''}
-  <div class="scrl" id="tscr">${T.wish.length?T.wish.map((r,i)=>tRow(r,'wish',i)).join(''):'<p class="mu">Nothing here yet. Tap ＋ Add to search a card, or scan one.</p>'}</div></div></div>
-  ${bw.length?tFold('bwish',`From your binders <span class="mu">(${bw.length})</span>`,bw.map(r=>{const c=cardById(r.i);return c?`<div class="trow" data-wopt="${r.i}|${esc(r.k)}" style="cursor:pointer"><img src="${esc(c.img)}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><span class="tag">♡ binder</span></div>`:''}).join(''),false):''}`}
+  <div class="scrl" id="tscr">${T.wish.length||bw.length?T.wish.map((r,i)=>tRow(r,'wish',i)).join(''):'<p class="mu">Nothing here yet. Tap ＋ Add to search a card, or scan one.</p>'}${bw.map(r=>{const c=cardById(r.i);return c?`<div class="trow" data-wopt="${r.i}|${esc(r.k)}" style="cursor:pointer"><img src="${esc(c.img)}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><span class="tag">♡ binder</span></div>`:''}).join('')}</div></div>
+`}
 async function tRender(load){
   if(load)await tEnsure();
   const v=$('#tradeView');if(!v)return;
@@ -1156,7 +1156,7 @@ async function tRender(load){
   tWire();if(T.tab!=='wish')tResults();
   tScr();setTimeout(tScr,80);if(!v._ts){v._ts=1;v.addEventListener('toggle',()=>setTimeout(tScr,30),true)}
 }
-function tScr(){const l=$('#tscr');if(!l||$('#tradeView').hidden)return;const top=l.getBoundingClientRect().top+scrollY-scrollY;l.style.maxHeight=Math.max(190,innerHeight-l.getBoundingClientRect().top-96)+'px'}
+function tScr(){const l=$('#tscr'),v=$('#tradeView');if(!l||v.hidden)return;const f=l.closest('details.fold,.gbox'),below=f?Math.min(260,Math.max(0,v.getBoundingClientRect().bottom-f.getBoundingClientRect().bottom)):0;const top=l.getBoundingClientRect().top+scrollY;l.style.maxHeight=Math.max(150,innerHeight-top-96-below-8)+'px'}
 window.addEventListener('resize',()=>{try{tScr()}catch(e){}})
 
 function tResults(){
@@ -1520,7 +1520,7 @@ async function fvHome(my){
   <div id="faddbox"${m.friends.length||m.incoming.length?' hidden':''}><div class="row"><input id="fadd" type="text" placeholder="their handle" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false"><button class="btn" id="fsend" style="flex:0 0 90px;padding:10px">Send</button></div><p class="mu" id="fmsg" style="min-height:1.2em"></p></div>
   ${m.outgoing.length?`<p class="mu">Waiting on: ${m.outgoing.map(h=>`@${esc(h)} <button class="chip" data-cancel="${esc(h)}">Cancel</button>`).join(' ')}</p>`:''}
 `;
-  const fsz=()=>{const l=$('#flist');if(!l)return;const top=l.getBoundingClientRect().top;l.style.maxHeight=Math.max(190,innerHeight-top-96)+'px'};
+  const fsz=()=>{const l=$('#flist');if(!l)return;const top=l.getBoundingClientRect().top+scrollY;l.style.maxHeight=Math.max(190,innerHeight-top-96)+'px'};
   const msz=()=>{const d=$('#friendsView details.match');if(!d)return;const fb=d.querySelector('.foldbody');if(fb)fb.style.maxHeight=Math.max(160,Math.round(innerHeight*.36))+'px'};
   msz();fsz();const md=$('#friendsView details.match');if(md)md.addEventListener('toggle',()=>setTimeout(fsz,30));
   window.onresize=()=>{msz();fsz()};setTimeout(fsz,60);
