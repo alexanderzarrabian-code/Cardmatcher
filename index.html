@@ -803,6 +803,8 @@ function bTrend(b,cur){const h=(BD.hist[b.id]||[]);if(h.length<2)return '';
   const lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1])),span=(hi-lo)||1;
   const path=pts.map((p,i)=>(pts.length===1?0:i*(280/(pts.length-1))).toFixed(1)+','+(34-((p[1]-lo)/span)*30).toFixed(1)).join(' ');
   return `<div class="trend"><svg viewBox="0 0 280 38" preserveAspectRatio="none"><polyline points="${path}" fill="none" stroke="${diff>=0?'#4ade80':'#f87171'}" stroke-width="2.5" stroke-linejoin="round"/></svg><span class="mu">${diff>=0?'▲':'▼'} ${money(Math.abs(diff))} since ${first[0]}</span></div>`}
+function bTrendTxt(b,cur){const h=(BD.hist[b.id]||[]);if(h.length<2)return '';const pts=h.slice(-30),f=pts[0],d=pts[pts.length-1][1]-f[1];return `${d>=0?'▲':'▼'} ${m0(Math.abs(d))} since ${String(f[0]).slice(5).replace('-','/')}`}
+const m0=x=>money(x).replace(/\.\d\d$/,'');
 async function bRender(load){await bRender0(load);bNudge()}
 function bNudge(){
   const v=$('#binderView');if(!v||ACC.handle||v.querySelector('#bknudge'))return;
@@ -823,9 +825,8 @@ async function bRender0(load){
   const pg=b.pages[BD.page];
   const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
   v.innerHTML=`<div class="row" style="align-items:center"><select id="bsel">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="chip" id="bnew" aria-label="New binder">＋</button><button class="chip" id="bmore" aria-label="More">⋯</button></div>
-  <div class="bsm"><div><div class="big">${money(tv)}</div><div class="sub">${cnt} card${cnt===1?'':'s'} · page ${money(pv)}${wc?` · ♡ ${wc} (${money(wl)})`:''}</div></div><button class="chip" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button></div>${bTrend(b,tv)}
-  <div class="bnav"><button class="chip" id="bprev"${BD.page===0?' disabled':''}>◀</button><b>Page ${BD.page+1} of ${b.pages.length}</b><button class="chip" id="bnext"${BD.page>=b.pages.length-1?' disabled':''}>▶</button><button class="chip" id="baddp" aria-label="Add page">＋ Page</button></div>
-  <div class="acts"><button class="chip" id="bfill">📷 Fill page from photo</button><button class="chip" id="bmovep">↔ Move page</button></div>
+  <div class="bsm"><div><div class="big">${money(tv)}</div><div class="sub">${cnt} card${cnt===1?'':'s'} · page ${m0(pv)}</div>${(wc||bTrendTxt(b,tv))?`<div class="sub" style="font-size:12px">${[wc?`♡ ${wc} wanted (${m0(wl)})`:'',bTrendTxt(b,tv)].filter(Boolean).join(' · ')}</div>`:''}</div><button class="chip" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button></div>
+  <div class="bnav"><button class="chip" id="bprev"${BD.page===0?' disabled':''}>◀</button><b style="white-space:nowrap">Page ${BD.page+1}/${b.pages.length}</b><button class="chip" id="bnext"${BD.page>=b.pages.length-1?' disabled':''}>▶</button><button class="chip" id="baddp" aria-label="Add page">＋ Page</button><button class="chip" id="bfill" aria-label="Fill page from photo">📷</button></div>
   ${BD.sel?'<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">Moving a card: tap the pocket to move it to. <button class="chip" id="bcancel">Cancel</button></p>':''}
   <div class="bgrid" style="grid-template-columns:repeat(${b.cols},1fr);max-width:${b.cols*98+16+(b.cols-1)*6}px">${pg.map((r,i)=>{
     const c=r&&cardById(r.i);
@@ -833,13 +834,14 @@ async function bRender0(load){
     if(!c)return `<button class="pk has" data-i="${i}"><span style="font-size:11px">card not found</span></button>`;
     const val=c.v[r.k]?c.v[r.k][0]:0;
     return `<button class="pk has${r.w?' wish':''}${pkMk(r).cls}${BD.sel&&BD.sel.p===BD.page&&BD.sel.i===i?' sel':''}" data-i="${i}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${r.w?'<span class="heart">♡</span>':''}${pkMk(r).html}${isListed(r)?'<span class="lbadge">🏷 Listed</span>':''}${r.q?'<span class="qm">check</span>':''}<span class="pp">${val>0?money(val):'—'}${shaky(c,r.k)?' ⚠':''}</span></button>`}).join('')}</div>
-  <p class="hint">Press and hold a card to drag it. Hold it at the screen edge to turn the page · Near Mint prices · ⚠ = uncertain</p>`;
+  <p class="hint">Hold a card to drag · ⚠ = uncertain price</p>`;
   $('#bsel').onchange=e=>{BD.cur=e.target.value;BD.page=0;BD.sel=null;bSave();bRender()};
   $('#bnew').onclick=bNewDlg;
   $('#bvis').onclick=()=>bVisDlg(b);
   $('#bmore').onclick=()=>{
-    modal(`<h3>${esc(b.name)}</h3><button class="btn alt mbtn" id="m1">Rename binder</button><button class="btn alt mbtn" id="mvis">👁 Who can see this: ${visLabel(b.vis||'private')}</button><button class="btn alt mbtn" id="mshare">🔗 Share binder link</button><button class="btn alt mbtn" id="m5"${b.pages.length<2?' disabled style="opacity:.4"':''}>Delete this page</button><button class="btn mbtn" id="m6" style="background:#a84444;color:#fff">Delete binder</button><button class="btn alt mbtn" id="m0">Close</button>`);
+    modal(`<h3>${esc(b.name)}</h3><button class="btn alt mbtn" id="m1">Rename binder</button><button class="btn alt mbtn" id="mvis">👁 Who can see this: ${visLabel(b.vis||'private')}</button><button class="btn alt mbtn" id="mshare">🔗 Share binder link</button><button class="btn alt mbtn" id="mmv"${b.pages.length<2?' disabled style="opacity:.4"':''}>↔ Move this page</button><button class="btn alt mbtn" id="m5"${b.pages.length<2?' disabled style="opacity:.4"':''}>Delete this page</button><button class="btn mbtn" id="m6" style="background:#a84444;color:#fff">Delete binder</button><button class="btn alt mbtn" id="m0">Close</button>`);
     $('#m0').onclick=()=>closeModal();
+    $('#mmv').onclick=()=>{if(b.pages.length<2)return;closeModal();setTimeout(()=>bMovePage(b),400)};
     $('#mvis').onclick=()=>bVisDlg(b);
     $('#mshare').onclick=()=>{if(ACC.handle&&b.vis&&b.vis!=='private'){closeModal();setTimeout(()=>shareUrl(binderLink(ACC.handle,b.id),b.name+' on Binder Buddy'),400)}else bShare(b)};
     $('#m1').onclick=()=>bNameDlg('Rename binder',b.name,n=>{b.name=n;bSave();bRender()});
@@ -848,7 +850,6 @@ async function bRender0(load){
       $('#no').onclick=()=>closeModal();
       $('#yes').onclick=()=>{if(ACC.handle)api('unshare',{id:b.id}).catch(()=>{});BD.binders=BD.binders.filter(x=>x.id!==b.id);BD.cur=BD.binders[0]?BD.binders[0].id:null;BD.page=0;bSave();closeModal();bRender()}}};
   $('#bfill').onclick=()=>bPhotoMenu(b);
-  $('#bmovep').onclick=()=>bMovePage(b);
   $('#bprev').onclick=()=>{BD.page--;BD.sel=null;navPush();bRender()};
   $('#bnext').onclick=()=>{BD.page++;BD.sel=null;navPush();bRender()};
   $('#baddp').onclick=()=>{b.pages.push(newPage(b));BD.page=b.pages.length-1;bSave();navPush();bRender()};
