@@ -93,7 +93,7 @@ label.mu{color:var(--mu)}
 .btot{text-align:center;margin:6px 0;font-size:15px}
 .tmath{margin:12px 0 4px;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px}
 .tm{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;font-size:16px}.tm b{font-size:18px;font-variant-numeric:tabular-nums}.tm small{color:var(--mu);font-size:12px;margin-left:4px}
-.trh .trbtn{margin-left:auto;flex:0 0 auto;align-self:center}.tl .chip[data-sp]{padding:2px 9px}.tab .nb{margin-left:3px;padding:0 5px;font-size:10px;line-height:15px;min-width:15px}.tm.sub{font-size:13px;color:var(--mu)}.tm.sub b{font-size:15px}
+.trh .trbtn{margin-left:auto;flex:0 0 auto;align-self:center}.tl .chip[data-sp]{padding:2px 9px}.tab .nb{margin-left:3px;padding:0 5px;font-size:10px;line-height:15px;min-width:15px}.tsh2{align-items:center;gap:6px;flex-wrap:nowrap;margin:12px 0 4px}.gpk{display:flex;align-items:center;gap:8px;width:100%;background:none;border:1px solid var(--line);border-radius:10px;padding:6px;margin:0 0 6px;color:inherit}.gpk img{width:34px;border-radius:4px}.gpk.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}.gck{width:18px;color:var(--ac);font-weight:800}.tm.sub{font-size:13px;color:var(--mu)}.tm.sub b{font-size:15px}
 .tm.tot{border-top:2px solid var(--line);margin-top:4px;padding-top:9px;font-weight:800;font-size:17px}.tm.tot b{font-size:24px}.tm.tot.up b{color:var(--aqt)}.tm.tot.dn b{color:#f0a070}
 #tset>.panel{margin-bottom:8px}#tfbar .fbar{border:0;background:none;padding:0;margin:0}
 .btot span{color:var(--mu);font-size:13px}
@@ -795,7 +795,7 @@ function bfStart(L){
   const f0=Math.min(BR.fi||0,L.length-1);feed.scrollTop=f0*h;load(f0);load(f0+1)}
 function bfDraw(sec,b,g,h){
   const d=g.data,idx=Math.min(g.p||0,d.pages.length-1),pg=d.pages[idx];
-  const tv=d.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0)+looseVal(d),asks=(d.asks||[]).length;
+  const tv=d.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),asks=(d.asks||[]).length;
   const gh=Math.max(150,h-178),gw=Math.min(sec.clientWidth||360,Math.floor(gh*(d.cols/d.rows)*(5/7)));
   sec.innerHTML=`<div class="bfh"><span class="fav">${esc(b.owner[0].toUpperCase())}</span><div style="min-width:0;flex:1"><div><a class="hn" data-hn="${esc(b.owner)}">@${esc(b.owner)}</a>${b.rel==='friend'?' 👥':''} <span class="mu">· ${agoS(b.updated)}</span></div><div class="bft"><b>${esc(g.name)}</b> <span class="mu">· ${money(tv)}${asks&&!d.ns?' · ❓ '+asks:''}</span></div></div><button class="chip sm" data-bo>Open ›</button></div>
   <div class="bgrid bfg" style="grid-template-columns:repeat(${d.cols},1fr);width:${gw}px">${pg.map((r,i)=>{const c=r&&cardById(r.i);
@@ -982,8 +982,10 @@ function syncShared(){
 
 // ================= Binders (saved in this phone's browser) =================
 const BK='bb_binders_v1';
-const BD={binders:[],cur:null,page:0,sel:null,hist:{},wish:false};
-function bLoad(){try{const j=JSON.parse(localStorage.getItem(BK)||'null');if(j&&Array.isArray(j.binders)){BD.binders=j.binders;BD.hist=(j.hist&&typeof j.hist==='object')?j.hist:{};BD.cur=j.cur||(j.binders[0]&&j.binders[0].id)||null}}catch(e){}}
+const BD={binders:[],cur:null,page:0,sel:null,hist:{},wish:false,loose:[]};
+// One Unsorted pile shared by every binder: each binder's .loose points at BD.loose.
+function bPile(){if(!Array.isArray(BD.loose))BD.loose=[];for(const b of BD.binders){if(Array.isArray(b.loose)&&b.loose!==BD.loose)for(const r of b.loose)BD.loose.push(r);b.loose=BD.loose}}
+function bLoad(){try{const j=JSON.parse(localStorage.getItem(BK)||'null');if(j&&Array.isArray(j.binders)){BD.binders=j.binders;BD.hist=(j.hist&&typeof j.hist==='object')?j.hist:{};BD.cur=j.cur||(j.binders[0]&&j.binders[0].id)||null;BD.loose=Array.isArray(j.loose)?j.loose:[]}}catch(e){}bPile()}
 async function restoreDlg(){
   if(!ACC.handle){loginDlg(()=>setTimeout(restoreDlg,300));return}
   modal('<h3>Looking for your binders…</h3>');
@@ -994,7 +996,7 @@ async function restoreDlg(){
   $('#no').onclick=()=>closeModal();
   $('#yes').onclick=()=>{for(const b of L){const d=b.data||{};const nb={id:b.id,name:d.name||b.name,cols:d.cols||3,rows:d.rows||3,pages:(d.pages||[]).map(p=>p.map(c=>c?Object.assign({i:c.i,k:c.k},c.w?{w:1}:{}):null)),vis:b.vis||'private'};if(!nb.pages.length)nb.pages=[newPage(nb)];BD.binders.push(nb);SYNCED[nb.id]=nb.vis+JSON.stringify({id:nb.id,name:nb.name,cols:nb.cols,rows:nb.rows,pages:nb.pages})}
     if(!BD.cur||!curB())BD.cur=BD.binders[0].id;BD.page=0;bSave();closeModal();bRender();toast('Binders restored')}}
-function bSave(){try{localStorage.setItem(BK,JSON.stringify({v:1,cur:BD.cur,binders:BD.binders,hist:BD.hist}))}catch(e){status("Couldn't save (browser storage is full or blocked).")}
+function bSave(){bPile();try{localStorage.setItem(BK,JSON.stringify({v:1,cur:BD.cur,binders:BD.binders.map(b=>{const {loose,...o}=b;return o}),hist:BD.hist,loose:BD.loose}))}catch(e){status("Couldn't save (browser storage is full or blocked).")}
   syncShared()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const curB=()=>BD.binders.find(b=>b.id===BD.cur)||null;
@@ -1072,7 +1074,7 @@ async function bEnsureData(){
   status('')}
 
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-function bBinderTotal(b){let t=0;for(const p of b.pages.concat([b.loose||[]]))for(const r of p){if(!r)continue;if(!cardById(r.i))return null;t+=ownVal(r)}return t}
+function bBinderTotal(b){let t=0;for(const p of b.pages)for(const r of p){if(!r)continue;if(!cardById(r.i))return null;t+=ownVal(r)}return t}
 function bSnap(){let ch=false;const d=todayStr();for(const b of BD.binders){const t=bBinderTotal(b);if(t===null||!(t>0))continue;const h=BD.hist[b.id]=BD.hist[b.id]||[];const last=h[h.length-1];
   if(last&&last[0]===d){if(last[1]!==t){last[1]=t;ch=true}}else{h.push([d,t]);if(h.length>400)h.shift();ch=true}}if(ch)bSave()}
 function bTrendParts(b){const h=(BD.hist[b.id]||[]);if(h.length<2)return {amt:'',line:''};
@@ -1085,7 +1087,7 @@ function bTrend(b,cur){const h=(BD.hist[b.id]||[]);if(h.length<2)return '';
   const path=pts.map((p,i)=>(pts.length===1?0:i*(280/(pts.length-1))).toFixed(1)+','+(34-((p[1]-lo)/span)*30).toFixed(1)).join(' ');
   return `<div class="trend"><svg viewBox="0 0 280 38" preserveAspectRatio="none"><polyline points="${path}" fill="none" stroke="${diff>=0?'#4ade80':'#f87171'}" stroke-width="2.5" stroke-linejoin="round"/></svg><span class="mu">${diff>=0?'▲':'▼'} ${money(Math.abs(diff))}</span></div>`}
 const m0=x=>money(x).replace(/\.\d\d$/,'');
-async function bRender(load){await bRender0(load);bNudge()}
+async function bRender(load){bPile();await bRender0(load);bNudge()}
 function bNudge(){
   const v=$('#binderView');if(!v||ACC.handle||v.querySelector('#bknudge'))return;
   let off=false;try{off=!!sessionStorage.getItem('bb_nudge')}catch(e){}
@@ -1103,7 +1105,7 @@ async function bRender0(load){
   const b=curB()||BD.binders[0];BD.cur=b.id;
   if(BD.page>=b.pages.length)BD.page=b.pages.length-1;if(BD.page<0)BD.page=0;
   const pg=b.pages[BD.page];
-  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0)+looseVal(b),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
+  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
   v.innerHTML=`<div class="row" style="align-items:center"><select id="bsel">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="chip" id="bnew" aria-label="New binder">＋</button><button class="chip" id="bmore" aria-label="More">⋯</button></div>
   ${(()=>{const tp=bTrendParts(b),rx=bRxTxt(b),nl=(b.loose||[]).length;return `<div class="bsm bsm3"><div class="r1"><span class="big">${money(tv)}</span>${tp.amt}<span style="flex:1"></span>${tp.line}</div><div class="r2"><span class="sub">Page ${m0(pv)}${rx?' · '+rx:''}</span><span class="bsr"><button class="chip sm" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button><button class="chip sm" id="bunsort">📦 ${nl}</button></span></div></div>`})()}
   ${BD.sel?`<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">${BD.sel.u!==undefined?'Placing a card from Unsorted: tap a pocket.':'Moving a card: tap the pocket to move it to.'} <button class="chip" id="bcancel">Cancel</button></p>`:''}
@@ -1127,7 +1129,7 @@ async function bRender0(load){
     <button class="mdel" id="m6">Delete binder</button>`);
     $('#m0').onclick=()=>closeModal();
     $('#mmv').onclick=()=>{if(b.pages.length<2)return;closeModal();setTimeout(()=>bMovePage(b),400)};
-    $('#mtou').onclick=()=>{const own=pg.map((r,n)=>r&&!r.w?n:-1).filter(n=>n>=0);if(!own.length)return;closeModal();setTimeout(()=>{if(!confirm('Move '+own.length+' card'+(own.length===1?'':'s')+' from this page to Unsorted?'))return;b.loose=(b.loose||[]).concat(own.map(n=>pg[n]));own.forEach(n=>pg[n]=null);bSave();bRender();toast('Moved to Unsorted')},150)};
+    $('#mtou').onclick=()=>{const own=pg.map((r,n)=>r&&!r.w?n:-1).filter(n=>n>=0);if(!own.length)return;closeModal();setTimeout(()=>{if(!confirm('Move '+own.length+' card'+(own.length===1?'':'s')+' from this page to Unsorted?'))return;bPile();for(const n of own)BD.loose.push(pg[n]);own.forEach(n=>pg[n]=null);bSave();bRender();toast('Moved to Unsorted')},150)};
     $('#mshare').onclick=()=>{if(ACC.handle&&b.vis&&b.vis!=='private'){closeModal();setTimeout(()=>shareUrl(binderLink(ACC.handle,b.id),b.name+' on Binder Buddy'),400)}else bShare(b)};
     $('#m1').onclick=()=>bNameDlg('Rename binder',b.name,n=>{b.name=n;bSave();bRender()});
     $('#m5').onclick=()=>{if(b.pages.length<2)return;closeModal();setTimeout(()=>{if(pg.some(Boolean)&&!confirm('Delete this page and its cards?'))return;bKeepAsks(b,()=>b.pages.splice(BD.page,1));BD.page=Math.max(0,BD.page-1);BD.sel=null;bSave();bRender()},150)};
@@ -1149,7 +1151,7 @@ function bUnsorted(b,sort){
   b.loose=b.loose||[];sort=sort||BD.usort||'v';BD.usort=sort;
   const L=b.loose.map((r,n)=>({r,n,c:cardById(r.i)})).filter(x=>x.c);
   L.sort(sort==='n'?(x,y)=>x.c.name.localeCompare(y.c.name):sort==='r'?(x,y)=>y.n-x.n:(x,y)=>ownVal(y.r)-ownVal(x.r));
-  modal(`<h3>📦 Unsorted</h3><p class="mu">${L.length} card${L.length===1?'':'s'} · ${money(looseVal(b))} · cards in <b>${esc(b.name)}</b> you haven't placed yet${b.vis&&b.vis!=='private'?'. Anyone who can see this binder can see these, and use them when suggesting cards for your pockets.':'.'}</p>
+  modal(`<h3>📦 Unsorted</h3><p class="mu">${L.length} card${L.length===1?'':'s'} · ${money(looseVal(b))} · cards you haven't put in a pocket yet. Every binder shares this pile${b.vis&&b.vis!=='private'?'. Anyone who can see this binder can see these, and use them when suggesting cards for your pockets.':'.'}</p>
   <div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><button class="btn" id="uadd" style="flex:1">＋ Add cards</button>${L.length>1?`<select id="usort" style="flex:0 0 auto;width:auto">${[['v','By value'],['n','By name'],['r','Newest']].map(([k,t])=>`<option value="${k}"${k===sort?' selected':''}>${t}</option>`).join('')}</select>`:''}</div>
   ${L.length?`<div class="ugrid">${L.map(x=>`<button class="ut" data-u="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy">${isListed(x.r)?'<span class="lbadge">🏷</span>':''}<span>${money(ownVal(x.r))}</span></button>`).join('')}</div>`:'<p class="mu">Nothing here yet. Add cards you\'ve pulled but haven\'t placed, or use ⋯ → "Move this page\'s cards to Unsorted".</p>'}
   <button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
@@ -1345,7 +1347,7 @@ function bWireDrag(b){DR.b=b;document.querySelectorAll('.pk.has').forEach(el=>{
 
 // ================= Trade (scan a stack, see its value, find cards worth about that) =================
 const TK='bb_trade_v1';
-const T={f:{},fold:{},lists:[],cur:'',mine:[],theirs:[],wish:[],wishVis:'friends',tab:'list',ropen:new Set(),pct:100,incl:true,mode:'about',range:5,lang:'en',review:[],msg:'',shown:40,results:[],rid:0};
+const T={f:{},fold:{},lists:[],cur:'',mine:[],theirs:[],give:[],scanTo:'',wish:[],wishVis:'friends',tab:'list',ropen:new Set(),pct:100,incl:true,mode:'about',range:5,lang:'en',review:[],msg:'',shown:40,results:[],rid:0};
 const FOLDK='bb_fold_v1';
 try{Object.assign(T.fold,JSON.parse(localStorage.getItem(FOLDK)||'{}'));if(!T.fold._v2){T.fold.rows=true;T.fold._v2=1;localStorage.setItem(FOLDK,JSON.stringify(T.fold))}}catch(e){}
 const tFold=(key,sum,body,def,cls)=>`<details class="fold${cls?' '+cls:''}" data-fk="${key}"${(T.fold[key]===undefined?def:T.fold[key])?' open':''}><summary>${sum}</summary><div class="foldbody">${body}</div></details>`;
@@ -1357,7 +1359,7 @@ function tVisDlg(l){
     const apply=()=>{l.vis=v;tSave();closeModal();tRender();toast(v==='private'?'List is private':v==='public'?'List is public':'Friends can see this list')};
     if(v!=='private'&&!ACC.handle){accDlg(()=>setTimeout(apply,0));return}
     apply()})}
-const tTarget=()=>T.tab==='wish'?T.wish:T.mine;
+const tTarget=to=>to?T[to]:(T.tab==='wish'?T.wish:T.mine),tGive=()=>T.give.length?T.give:T.mine;
 function tNewId(){return 'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
 function tSetCur(id){const l=T.lists.find(x=>x.id===id)||T.lists[0];T.cur=l.id;T.mine=l.items}
 const tVis=l=>l.vis||(l.share===false?'private':'friends');
@@ -1365,10 +1367,11 @@ const tCurList=()=>T.lists.find(x=>x.id===T.cur)||T.lists[0];
 function tLoad(){try{const j=JSON.parse(localStorage.getItem(TK)||'null');if(j){
   if(Array.isArray(j.lists)&&j.lists.length){T.lists=j.lists.map(l=>({id:String(l.id),name:String(l.name||'List').slice(0,40),items:Array.isArray(l.items)?l.items:[],vis:l.vis||(l.share===false?'private':'friends')}));T.cur=j.cur}
   else T.lists=[{id:'main',name:'My trade list',items:Array.isArray(j.mine)?j.mine:[],vis:j.share===false?'private':'friends'}];
-  T.theirs=Array.isArray(j.theirs)?j.theirs:[];T.pct=+j.pct||100;T.incl=true;T.wish=Array.isArray(j.wish)?j.wish.filter(x=>x&&x.i&&x.k):[];T.wishVis=j.wishVis||'friends'}}catch(e){}
+  T.theirs=Array.isArray(j.theirs)?j.theirs:[];T.pct=+j.pct||100;T.incl=true;T.wish=Array.isArray(j.wish)?j.wish.filter(x=>x&&x.i&&x.k):[];T.give=Array.isArray(j.give)?j.give.filter(x=>x&&x.i&&x.k):[];T.wishVis=j.wishVis||'friends'}}catch(e){}
   if(!T.lists.length)T.lists=[{id:'main',name:'My trade list',items:[],vis:'friends'}];
-  tSetCur(T.cur)}
-function tSave(){try{localStorage.setItem(TK,JSON.stringify({v:2,lists:T.lists,cur:T.cur,theirs:T.theirs,pct:T.pct,incl:T.incl,wish:T.wish,wishVis:T.wishVis}))}catch(e){}tradeSyncSoon()}
+  if(T.lists.length>1){const f=T.lists[0],seen=new Set(f.items.map(x=>x.i+'|'+x.k));for(const l of T.lists.slice(1))for(const x of l.items){const k=x.i+'|'+x.k;if(!seen.has(k)){seen.add(k);f.items.push(x)}}T.lists=[f]}
+  T.lists[0].name='My trade list';tSetCur(T.lists[0].id)}
+function tSave(){try{localStorage.setItem(TK,JSON.stringify({v:2,lists:T.lists,cur:T.cur,theirs:T.theirs,give:T.give,pct:T.pct,incl:T.incl,wish:T.wish,wishVis:T.wishVis}))}catch(e){}tradeSyncSoon()}
 let TSYNC=null;
 function tradeSyncSoon(){if(!ACC.handle)return;clearTimeout(TSYNC);TSYNC=setTimeout(()=>{
   const lists=T.lists.filter(l=>tVis(l)!=='private'&&l.items.length).map(l=>({id:l.id,name:l.name,vis:tVis(l),items:l.items.map(r=>{const o={i:r.i,k:r.k,m:r.m||'either'};if(r.p>0)o.p=r.p;return o})}));
@@ -1383,14 +1386,8 @@ function tNameDlg(title,init,okLabel,cb,back){
   setTimeout(()=>{const q=$('#lnm');if(q){q.focus();q.select()}},60)}
 function tNewList(cb,back){tNameDlg('New list','','Create list',name=>{const l={id:tNewId(),name,items:[],vis:'friends'};T.lists.push(l);tSave();cb(l)},back)}
 // choose which lists a binder card is on
-function tListDlg(r,c){
-  const on=l=>l.items.some(x=>x.i===r.i&&x.k===r.k);
-  modal(`<h3>List for trade or sale</h3><p class="mu">${c?esc(c.name):'Card'} · ${esc(r.k)}<br>Tap a list to add or remove this card.</p>${T.lists.map(l=>`<button class="btn${on(l)?'':' alt'}" data-l="${esc(l.id)}" style="margin-bottom:8px">${on(l)?'✓ ':''}${esc(l.name)} <span class="mu">(${l.items.length})</span></button>`).join('')}<button class="btn alt" id="lnew" style="margin-bottom:8px">＋ New list</button><button class="btn" id="ldone">Done</button>`);
-  document.querySelectorAll('#modal [data-l]').forEach(b=>b.onclick=()=>{const l=T.lists.find(x=>x.id===b.dataset.l);if(!l)return;
-    const n=l.items.findIndex(x=>x.i===r.i&&x.k===r.k);if(n>=0)l.items.splice(n,1);else l.items.push({i:r.i,k:r.k,m:'either'});
-    tSave();tListDlg(r,c)});
-  $('#lnew').onclick=()=>{closeModal();setTimeout(()=>tNewList(l=>{l.items.push({i:r.i,k:r.k,m:'either'});tSave();tListDlg(r,c)},()=>tListDlg(r,c)),450)};
-  $('#ldone').onclick=()=>{closeModal();bRender()}}
+function tListDlg(r,c){const l=T.lists[0],n=l.items.findIndex(x=>x.i===r.i&&x.k===r.k);
+  if(n>=0){l.items.splice(n,1);toast('Removed from your trade list')}else{l.items.push({i:r.i,k:r.k,m:'either'});toast('Added to your trade list')}tSave();bRender()}
 function tSum(list){let val=0,skipped=0;for(const r of list){const c=cardById(r.i);if(!c||!c.v[r.k])continue;const m=c.v[r.k][0];if(!(m>0))continue;if(!T.incl&&shaky(c,r.k)){skipped++;continue}val+=m}return {val,skipped}}
 const tPool=()=>T.lang==='jp'?DATA.jp:T.lang==='both'?DATA.cards.concat(DATA.jp):DATA.cards;
 async function tEnsure(){try{await loadData()}catch(e){T.msg=e.message}
@@ -1411,23 +1408,27 @@ const MODE_NEXT={either:'trade',trade:'sale',sale:'either'};
 const wishObj={name:'My wishlist',get vis(){return T.wishVis},set vis(v){T.wishVis=v}};
 const binderWishes=()=>{const m=new Map();for(const b of BD.binders)for(const pg of b.pages)for(const r of pg)if(r&&r.w&&!m.has(r.i))m.set(r.i,r);return [...m.values()]};
 function tListHtml(){
-  const a=tSum(T.mine),b=tSum(T.theirs),tv=a.val*T.pct/100,diff=tv-b.val,cl=tCurList();
-  const mathSum=T.mine.length?`${money(tv)}${T.pct!==100?' <span class="mu">('+T.pct+'%)</span>':''}${T.theirs.length?' <span class="mu">· '+(diff>=0?'ahead '+money(diff):'owe '+money(-diff))+'</span>':''}`:'<span class="mu">add cards first</span>';
-  const listH=`<div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap;margin:2px 0 10px"><select id="tlsel" aria-label="Trade list" style="flex:1;min-width:0">${T.lists.map(l=>`<option value="${esc(l.id)}"${l.id===T.cur?' selected':''}>${esc(l.name)} (${l.items.length})</option>`).join('')}</select><button class="chip" data-act="tnew" aria-label="New list">＋</button><button class="chip" data-act="tmenu" aria-label="List options">⋯</button></div>
+  const a=tSum(tGive()),b=tSum(T.theirs),tv=a.val*T.pct/100,diff=tv-b.val,cl=tCurList();
+  const mathSum=tGive().length?`${money(tv)}${T.pct!==100?' <span class="mu">('+T.pct+'%)</span>':''}${T.theirs.length?' <span class="mu">· '+(diff>=0?'ahead '+money(diff):'owe '+money(-diff))+'</span>':''}`:'<span class="mu">add cards first</span>';
+  const listH=`<div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap;margin:2px 0 10px"><span style="flex:1"></span><button class="linkb" data-act="tlvis">👁 ${visLabel(tVis(cl))} ▾</button></div>
   ${tFold('rows',`<span class="mu" style="font-weight:700">${T.mine.length} card${T.mine.length===1?'':'s'} · ${visLabel(tVis(cl))}</span>`,`<div class="row" style="margin:0 0 8px"><button class="chip on" data-act="tadd">＋ Add cards</button></div>
   ${T.msg?`<p class="mu" id="tmsg" style="color:var(--ac)">${esc(T.msg)}</p>`:''}
-  ${T.review.length?`<h3>Needs a quick look (${T.review.length})</h3>${T.review.map(rv=>`<div class="review"><div style="display:flex;gap:10px;align-items:center">${rv.thumb?`<img src="${rv.thumb}" alt="" style="width:64px;border-radius:6px">`:''}<div><b>${esc(rv.label||'Unknown card')}</b><div class="mu">${esc(rv.note||'Tap the right one:')}</div></div></div>${rv.pairs.map((p,n)=>`<button class="item pair" data-act="pair" data-r="${rv.id}" data-p="${n}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b>${p.c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(p.c.set)} · #${esc(p.c.number)}<br>${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-act="manual" data-r="${rv.id}">Search by name</button><button class="btn alt" data-act="skip" data-r="${rv.id}">Skip</button></div></div>`).join('')}`:''}
+  ${T.review.filter(x=>!x.to).length?`<h3>Needs a quick look (${T.review.filter(x=>!x.to).length})</h3>${T.review.filter(x=>!x.to).map(rv=>`<div class="review"><div style="display:flex;gap:10px;align-items:center">${rv.thumb?`<img src="${rv.thumb}" alt="" style="width:64px;border-radius:6px">`:''}<div><b>${esc(rv.label||'Unknown card')}</b><div class="mu">${esc(rv.note||'Tap the right one:')}</div></div></div>${rv.pairs.map((p,n)=>`<button class="item pair" data-act="pair" data-r="${rv.id}" data-p="${n}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b>${p.c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(p.c.set)} · #${esc(p.c.number)}<br>${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-act="manual" data-r="${rv.id}">Search by name</button><button class="btn alt" data-act="skip" data-r="${rv.id}">Skip</button></div></div>`).join('')}`:''}
   <div class="scrl" id="tscr">${T.mine.length?T.mine.map((r,i)=>tRow(r,'mine',i)).join(''):'<p class="mu">Tap ＋ Add to scan or search cards you want to trade or sell.</p>'}</div>`,true,'own')}`;
-  const toolsH=`${T.mine.length?`<p class="mu" style="margin:4px 2px 10px">Your side: <b>${esc(cl.name)}</b> · ${T.mine.length} card${T.mine.length===1?'':'s'} · ${money(a.val)} <button class="chip sm" data-sw2="list" style="margin-left:4px">Edit</button></p>`:`<p class="mu" style="margin:4px 2px 10px">Your side uses your trade list. Add cards in Collection → 🔄 Trade list, or count only their side below.</p>`}${''+tFold('calc',`<span style="white-space:nowrap">Trade calculator</span> <span class="mu">${mathSum}</span>`,`<div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap"><span class="mu" style="white-space:nowrap">Count mine at</span><div class="chips" style="padding:0">${[100,90,80,70].map(n=>`<button class="chip${T.pct===n?' on':''}" data-act="pct" data-v="${n}">${n}%</button>`).join('')}</div></div>
-  <div class="row" style="align-items:center;justify-content:space-between;margin:12px 0 4px"><h4 class="mh" style="margin:0">Their side <span class="mu">(${T.theirs.length} card${T.theirs.length===1?'':'s'}, ${money(b.val)})</span></h4><button class="chip on" data-act="addtheirs">＋ Add by name</button></div>
+  const cRev=T.review.filter(x=>x.to);
+  const toolsH=`${T.msg&&(T.scanTo||cRev.length)?`<p class="mu" style="color:var(--ac);margin:4px 2px">${esc(T.msg)}</p>`:''}${cRev.length?`<div class="panel"><b>Needs a quick look (${cRev.length})</b>${cRev.map(rv=>`<div class="review"><b>${esc(rv.label||'Unknown card')}</b> <span class="mu">→ ${rv.to==='theirs'?'their side':'your side'}</span><div class="mu">${esc(rv.note||'Tap the right one:')}</div>${rv.pairs.map((p,n)=>`<button class="item pair" data-act="pair" data-r="${rv.id}" data-p="${n}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b><div class="mu">${esc(p.c.set)} · #${esc(p.c.number)} · ${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-act="manual" data-r="${rv.id}">Search by name</button><button class="btn alt" data-act="skip" data-r="${rv.id}">Skip</button></div></div>`).join('')}</div>`:''}${''+tFold('calc',`<span style="white-space:nowrap">Trade calculator</span> <span class="mu">${mathSum}</span>`,`<div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap"><span class="mu" style="white-space:nowrap">Count mine at</span><div class="chips" style="padding:0">${[100,90,80,70].map(n=>`<button class="chip${T.pct===n?' on':''}" data-act="pct" data-v="${n}">${n}%</button>`).join('')}</div></div>
+  <div class="row tsh2"><h4 class="mh" style="margin:0">Your side <span class="mu">${T.give.length?`(${T.give.length} picked, ${money(a.val)})`:T.mine.length?`(whole trade list, ${money(a.val)})`:''}</span></h4><span style="flex:1"></span><button class="chip sm" data-act="cscan" data-to="give">📷 Scan</button><button class="chip sm on" data-act="addgive">＋ Pick</button></div>
+  ${T.give.length?T.give.map((r,i)=>tRow(r,'give',i)).join('')+`<p style="margin:4px 0 0"><button class="linkb" data-act="givereset">Count my whole trade list instead</button></p>`:`<p class="mu" style="margin:0;font-size:12.5px">${T.mine.length?`Counting your whole trade list (${T.mine.length} cards). Scan or pick to count only the cards you're swapping.`:"Scan or pick the cards you're giving."}</p>`}
+  <div class="row tsh2"><h4 class="mh" style="margin:0">Their side <span class="mu">(${T.theirs.length} card${T.theirs.length===1?'':'s'}, ${money(b.val)})</span></h4><span style="flex:1"></span><button class="chip sm" data-act="cscan" data-to="theirs">📷 Scan</button><button class="chip sm on" data-act="addtheirs">＋ Name</button></div>
   ${T.theirs.length?T.theirs.map((r,i)=>tRow(r,'theirs',i)).join(''):'<p class="mu" style="margin:0">Optional: add what you would get.</p>'}
-  ${T.mine.length?`<div class="tmath"><div class="tm"><span>Your side <small>${T.mine.length} card${T.mine.length===1?'':'s'}</small></span><b>${money(a.val)}</b></div>
+  ${tGive().length?`<div class="tmath"><div class="tm"><span>Your side <small>${tGive().length} card${tGive().length===1?'':'s'}</small></span><b>${money(a.val)}</b></div>
   ${T.pct!==100?`<div class="tm sub"><span>Counted at ${T.pct}%</span><b>${money(tv)}</b></div>`:''}
   ${T.theirs.length?`<div class="tm"><span>Their side <small>${T.theirs.length} card${T.theirs.length===1?'':'s'}</small></span><b>− ${money(b.val)}</b></div>
   <div class="tm tot ${diff>=0?'up':'dn'}"><span>${diff>=0?"You're ahead":'You owe'}</span><b>${money(Math.abs(diff))}</b></div>
   <p class="mu" style="margin:6px 0 0;font-size:12px">${diff>0?`Pick cards worth about ${money(diff)} below to even it out.`:diff<0?'Their side is worth more than yours.':'Even trade.'}</p>`
-  :`<div class="tm tot up"><span>Your trade value</span><b>${money(tv)}</b></div><p class="mu" style="margin:6px 0 0;font-size:12px">Add their cards above, or pick cards worth about ${money(tv)} below.</p>`}</div>`:''}`,false)}
-  ${!T.mine.length?'':tFold('find',`Cards worth about ${money(Math.max(0,diff))}`,`<details class="fbar" id="tset"${TSET.open?' open':''}><summary id="tsetsum">⚙ Search settings</summary><div class="panel" style="margin-top:0"><div class="prow"><span>Cards</span><div class="chips"><button class="chip${T.lang==='en'?' on':''}" data-act="tlang" data-v="en">English</button><button class="chip${T.lang==='jp'?' on':''}" data-act="tlang" data-v="jp">Japanese</button><button class="chip${T.lang==='both'?' on':''}" data-act="tlang" data-v="both">Both</button></div></div>
+  :`<div class="tm tot up"><span>Your trade value</span><b>${money(tv)}</b></div><p class="mu" style="margin:6px 0 0;font-size:12px">Add their cards above, or pick cards worth about ${money(tv)} below.</p>`}</div>`:''}
+  ${T.theirs.length?`<button class="btn" data-act="tdone" style="margin-top:10px">✅ Done, we traded</button>`:''}`,false)}
+  ${!tGive().length?'':tFold('find',`Cards worth about ${money(Math.max(0,diff))}`,`<details class="fbar" id="tset"${TSET.open?' open':''}><summary id="tsetsum">⚙ Search settings</summary><div class="panel" style="margin-top:0"><div class="prow"><span>Cards</span><div class="chips"><button class="chip${T.lang==='en'?' on':''}" data-act="tlang" data-v="en">English</button><button class="chip${T.lang==='jp'?' on':''}" data-act="tlang" data-v="jp">Japanese</button><button class="chip${T.lang==='both'?' on':''}" data-act="tlang" data-v="both">Both</button></div></div>
   <div class="prow"><span>Show</span><div class="chips"><button class="chip${T.mode==='about'?' on':''}" data-act="mode" data-v="about">About this value</button><button class="chip${T.mode==='upto'?' on':''}" data-act="mode" data-v="upto">Up to this value</button></div></div>
   ${T.mode==='about'?`<div class="prow"><span>Range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="trng" type="number" inputmode="decimal" min="0" step="1" value="${T.range}"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div>`:''}</div>
   <div id="tfbar" class="fbarx"></div></details><div id="tres"></div>`,false)}`;
@@ -1444,7 +1445,7 @@ async function tRender(load){
   const v=$('#tradeView');if(!v)return;
   const bw=binderWishes().filter(r=>!T.wish.some(x=>x.i===r.i)),wn=T.wish.length+bw.length;
   const _ws=scrollY,_sc=$('#tscr')?$('#tscr').scrollTop:0,_tab=v._tab;v._tab=T.tab;
-  v.innerHTML=`<input id="tfile" class="pick" type="file" accept="image/*" capture="environment"><input id="tfile2" class="pick" type="file" accept="image/*" multiple>
+  v.innerHTML=`<input id="tfile" class="pick" type="file" accept="image/*" capture="environment"><input id="tfile2" class="pick" type="file" accept="image/*" multiple><input id="cfile" class="pick" type="file" accept="image/*" capture="environment"><input id="cfile2" class="pick" type="file" accept="image/*" multiple>
   ${T.tab==='wish'?tWishHtml(bw):tListHtml()}`;
   if(T.tab==='calc'){const d=v.querySelector('details[data-fk="calc"]');if(d)d.open=true}
   if($('#tlsel'))$('#tlsel').onchange=e=>{tSetCur(e.target.value);tSave();tRender()};
@@ -1463,9 +1464,9 @@ function tSetSum(){const s=$('#tsetsum'),d=$('#tset');if(!s)return;const n=fCoun
   if(d&&!d._w){d._w=1;d.addEventListener('toggle',()=>{TSET.open=d.open})}}
 function tResults(){
   const box=$('#tres');if(!box)return;
-  const a=tSum(T.mine),b=tSum(T.theirs),target=Math.max(0,a.val*T.pct/100-b.val);
+  const a=tSum(tGive()),b=tSum(T.theirs),target=Math.max(0,a.val*T.pct/100-b.val);
   const fb=$('#tfbar');
-  if(!T.mine.length){if(fb)fb.innerHTML='';box.innerHTML='<p class="mu">Add cards to your side to see what they could get you.</p>';return}
+  if(!tGive().length){if(fb)fb.innerHTML='';box.innerHTML='<p class="mu">Add cards to your side to see what they could get you.</p>';return}
   if(target<=0){if(fb)fb.innerHTML='';tSetSum();box.innerHTML='<p class="mu">Nothing left to spend. Their side already covers your trade value.</p>';return}
   const rg=Math.max(0,+T.range||0),items=[];
   for(const c of tPool()){let best=null;
@@ -1537,7 +1538,7 @@ async function tMatch(r){
   if(!list.length&&nm.split(/\s+/).filter(Boolean).length>1){list=search(nm.split(/\s+/)[0],'',r.set_code||'',pool);exact=false}
   return {list,exact,foreign,nm,num}}
 function tPairs(list,cap){cap=cap||14;const out=[];for(const c of list){for(const k of c.vk){out.push({c,k});if(out.length>=cap)return out}}return out}
-async function tScanFiles(files){
+async function tScanFiles(files,to){
   const arr=[...files];if(!arr.length)return;let done=0,added=0;
   for(const f of arr){
     T.msg=`Scanning ${done+1} of ${arr.length}…`;tRender();
@@ -1546,10 +1547,10 @@ async function tScanFiles(files){
       const img=await loadImg(f);thumb=tThumb(img);
       const r=await claudeRead(img),m=await tMatch(r);
       const label=(r.name_english||r.name||'?')+(r.number?' '+r.number+(r.set_total?'/'+r.set_total:''):'');
-      if(m.list.length===1&&m.list[0].vk.length===1&&(m.exact||!m.num)&&!m.foreign){tTarget().push({i:m.list[0].i,k:m.list[0].vk[0]});added++}
-      else if(!m.list.length){T.review.push({id:++T.rid,thumb,label,note:"No match found. Search by name or skip.",pairs:[]})}
-      else T.review.push({id:++T.rid,thumb,label,note:m.foreign?"This language isn't on TCGplayer, so there's no exact price. Pick a similar card or skip.":(m.exact||!m.num)?'Which one is yours?':"Couldn't match the exact number. Pick the closest one:",pairs:tPairs(m.list)});
-    }catch(err){T.review.push({id:++T.rid,thumb,label:"Couldn't read this card",note:String(err.message||err),pairs:[]})}
+      if(m.list.length===1&&m.list[0].vk.length===1&&(m.exact||!m.num)&&!m.foreign){tTarget(to).push({i:m.list[0].i,k:m.list[0].vk[0]});added++}
+      else if(!m.list.length){T.review.push({id:++T.rid,to,thumb,label,note:"No match found. Search by name or skip.",pairs:[]})}
+      else T.review.push({id:++T.rid,to,thumb,label,note:m.foreign?"This language isn't on TCGplayer, so there's no exact price. Pick a similar card or skip.":(m.exact||!m.num)?'Which one is yours?':"Couldn't match the exact number. Pick the closest one:",pairs:tPairs(m.list)});
+    }catch(err){T.review.push({id:++T.rid,to,thumb,label:"Couldn't read this card",note:String(err.message||err),pairs:[]})}
     done++;tSave()}
   T.msg=`Scanned ${arr.length}: ${added} added automatically${T.review.length?`, ${T.review.length} need a quick look`:''}.`;tRender()}
 
@@ -1557,6 +1558,7 @@ function tWire(){
   const f1=$('#tfile'),f2=$('#tfile2');
   if(f1)f1.onchange=()=>{const fs=[...f1.files];f1.value='';tScanFiles(fs)};
   if(f2)f2.onchange=()=>{const fs=[...f2.files];f2.value='';tScanFiles(fs)};
+  for(const id of ['#cfile','#cfile2']){const c=$(id);if(c)c.onchange=()=>{const fs=[...c.files];c.value='';tScanFiles(fs,T.scanTo||'theirs')}}
   const tv_=$('#tvis');if(tv_)tv_.onclick=()=>tVisDlg(tCurList());
   document.querySelectorAll('#tradeView .tpr').forEach(inp=>inp.onchange=()=>{const r=T.mine[+inp.dataset.i];if(!r)return;const n=parseFloat(inp.value);if(n>0)r.p=Math.round(n*100)/100;else delete r.p;tSave();tRender()});
   const inc=$('#tinc');if(inc)inc.onchange=()=>{T.incl=inc.checked;tSave();tRender()};
@@ -1569,11 +1571,16 @@ $('#tradeView').addEventListener('click',async e=>{
   else if(act==='tadd')tAddMenu();
   else if(act==='tmenu')tListMenu();
   else if(act==='wvis')tVisDlg(wishObj);
+  else if(act==='tlvis')tVisDlg(tCurList());
   else if(act==='tnew')tNewList(l=>{tSetCur(l.id);tSave();tRender()});
   else if(act==='trename'){const l=tCurList();tNameDlg('Rename list',l.name,'Save',v=>{l.name=v;tSave();tRender()})}
   else if(act==='tdel'){const l=tCurList();if(!confirm('Delete the list "'+l.name+'"? The cards in it are not deleted from your binders.'))return;T.lists=T.lists.filter(x=>x!==l);if(!T.lists.length)T.lists=[{id:tNewId(),name:'My trade list',items:[],vis:'friends'}];tSetCur(T.lists[0].id);tSave();tRender()}
   else if(act==='tmode'){const r=T.mine[+el.dataset.i];if(r){r.m=MODE_NEXT[r.m||'either'];tSave();tRender()}}
   else if(act==='addmine')tPick((c,k)=>{T.mine.push({i:c.i,k});tSave();tRender()});
+  else if(act==='cscan'){T.scanTo=el.dataset.to;modal(`<h3>📷 Scan ${T.scanTo==='theirs'?'their':'your'} card</h3><label class="btn mbtn" for="cfile" id="cs1">📷 Take photo</label><label class="btn alt mbtn" for="cfile2" id="cs2" style="margin-top:8px">🖼️ From photos</label><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);$('#no').onclick=()=>closeModal();for(const id of ['#cs1','#cs2'])$(id).addEventListener('click',()=>setTimeout(closeModal,400))}
+  else if(act==='addgive')tGivePick();
+  else if(act==='givereset'){T.give=[];tSave();tRender()}
+  else if(act==='tdone')tDoneDlg();
   else if(act==='addtheirs')tPick((c,k)=>{T.theirs.push({i:c.i,k});tSave();tRender()});
   else if(act==='pct'){T.pct=+el.dataset.v;tSave();tRender()}
   else if(act==='tlang'){T.lang=el.dataset.v;T.shown=40;await tEnsure();tRender()}
@@ -1582,8 +1589,39 @@ $('#tradeView').addEventListener('click',async e=>{
   else if(act==='more'){T.shown+=40;tResults()}
   else if(act==='get'){const x=T.results[+el.dataset.n];if(x){T.theirs.push({i:x.c.i,k:x.k});tSave();toast('Added to their side: '+x.c.name);tRender()}}
   else if(act==='skip'){T.review=T.review.filter(r=>r.id!==+el.dataset.r);tRender()}
-  else if(act==='pair'){const rv=T.review.find(r=>r.id===+el.dataset.r);if(!rv)return;const p=rv.pairs[+el.dataset.p];tTarget().push({i:p.c.i,k:p.k});T.review=T.review.filter(r=>r!==rv);tSave();tRender()}
-  else if(act==='manual'){const id=+el.dataset.r;tPick((c,k)=>{tTarget().push({i:c.i,k});T.review=T.review.filter(r=>r.id!==id);tSave();tRender()})}});
+  else if(act==='pair'){const rv=T.review.find(r=>r.id===+el.dataset.r);if(!rv)return;const p=rv.pairs[+el.dataset.p];tTarget(rv.to).push({i:p.c.i,k:p.k});T.review=T.review.filter(r=>r!==rv);tSave();tRender()}
+  else if(act==='manual'){const id=+el.dataset.r,rv0=T.review.find(r=>r.id===id);tPick((c,k)=>{tTarget(rv0&&rv0.to).push({i:c.i,k});T.review=T.review.filter(r=>r.id!==id);tSave();tRender()})}});
+function tGivePick(){
+  const has=x=>T.give.some(y=>y.i===x.i&&y.k===x.k);
+  modal(`<h3>What are you giving?</h3><p class="mu">Tap cards from your trade list.</p><div class="scrl" style="max-height:48vh">${T.mine.length?T.mine.map((x,n)=>{const c=cardById(x.i);if(!c)return '';return `<button class="trow2 gpk${has(x)?' on':''}" data-gp="${n}"><img src="${esc(c.img)}" alt="" loading="lazy"><span style="flex:1;min-width:0;text-align:left"><b>${esc(c.name)}</b><span class="mu" style="display:block;font-size:12px">${esc(c.set)} · ${esc(x.k)}</span></span><b class="tp">${money(c.v[x.k]?c.v[x.k][0]:0)}</b><span class="gck">${has(x)?'✓':''}</span></button>`}).join(''):'<p class="mu">Your trade list is empty.</p>'}</div><button class="btn alt mbtn" id="gpn" style="margin-top:8px">＋ Another card by name</button><button class="btn mbtn" id="gpd" style="margin-top:8px">Done</button>`);
+  document.querySelectorAll('#modal [data-gp]').forEach(b=>b.onclick=()=>{const x=T.mine[+b.dataset.gp],n=T.give.findIndex(y=>y.i===x.i&&y.k===x.k);if(n>=0)T.give.splice(n,1);else T.give.push({i:x.i,k:x.k});b.classList.toggle('on',n<0);b.querySelector('.gck').textContent=n<0?'✓':'';tSave()});
+  $('#gpn').onclick=()=>{closeModal();setTimeout(()=>tPick((c,k)=>{T.give.push({i:c.i,k});tSave();tRender()}),400)};
+  $('#gpd').onclick=()=>{closeModal();tRender()}}
+function tDoneDlg(){
+  const got=T.theirs.slice(),picked=T.give.length>0;
+  const nm=r=>{const c=cardById(r.i);return c?esc(c.name):'Card'};
+  modal(`<h3>✅ Record this trade</h3>
+  <div class="mlbl">You got (${got.length})</div><p class="mu" style="margin:2px 0 8px">${got.map(nm).join(', ')}<br>These go into 📦 Unsorted, or straight into a matching ♡ wishlist pocket, and come off your wishlist.</p>
+  <div class="mlbl">You gave</div>${picked?`<p class="mu" style="margin:2px 0 8px">${T.give.map(nm).join(', ')}<br>These come off your trade list.</p>`:T.mine.length?`<p class="mu" style="margin:2px 0 4px">Tick the cards you gave from your trade list:</p><div class="scrl" style="max-height:30vh">${T.mine.map((x,n)=>`<label class="trow ofr"><input type="checkbox" data-dg="${n}"><span style="flex:1">${nm(x)} <span class="mu">${esc(x.k)}</span></span></label>`).join('')}</div>`:'<p class="mu">Nothing (their side only).</p>'}
+  <button class="btn mbtn" id="tdok" style="margin-top:10px">Record trade</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
+  $('#no').onclick=()=>closeModal();
+  $('#tdok').onclick=()=>{const gave=picked?T.give.slice():[...document.querySelectorAll('#modal [data-dg]')].filter(c=>c.checked).map(c=>T.mine[+c.dataset.dg]);closeModal();setTimeout(()=>tApplyTrade(gave,got),300)}}
+function tApplyTrade(gave,got){
+  bPile();let inPocket=0,inPile=0;
+  for(const r of got){const c=cardById(r.i),a=c&&c.v[r.k]?c.v[r.k][0]:0;let put=false;
+    for(const b of BD.binders){for(const pg of b.pages){const n=pg.findIndex(x=>x&&x.w&&x.i===r.i);if(n>=0){pg[n]={i:r.i,k:r.k,a};put=true;break}}if(put)break}
+    if(put)inPocket++;else{BD.loose.push({i:r.i,k:r.k,a});inPile++}
+    const wi=T.wish.findIndex(x=>x.i===r.i);if(wi>=0)T.wish.splice(wi,1)}
+  const L=T.lists[0].items;for(const r of gave){const n=L.findIndex(x=>x.i===r.i&&x.k===r.k);if(n>=0)L.splice(n,1)}
+  const hits=[],used=new Set();
+  for(const r of gave){let h=null;
+    for(const x of BD.loose)if(x.i===r.i&&!used.has(x)){h={x};break}
+    if(!h)for(const b of BD.binders){for(const pg of b.pages){const n=pg.findIndex(x=>x&&!x.w&&x.i===r.i&&!used.has(x));if(n>=0){h={x:pg[n],pg,n};break}}if(h)break}
+    if(h){used.add(h.x);hits.push(h)}}
+  if(hits.length&&confirm(`${hits.length} of the cards you gave ${hits.length===1?'is':'are'} also in your binders or Unsorted. Remove ${hits.length===1?'it':'them'} there too?`))
+    for(const h of hits){if(h.pg)h.pg[h.n]=null;else{const n=BD.loose.indexOf(h.x);if(n>=0)BD.loose.splice(n,1)}}
+  T.give=[];T.theirs=[];T.review=T.review.filter(x=>!x.to);T.msg='';bSave();tSave();tRender();
+  toast(`Trade recorded: ${got.length} in${inPocket?` (${inPocket} into wishlist pockets)`:''}, ${gave.length} out`)}
 function tAddMenu(){
   modal(`<h3>Add cards</h3><label class="btn mbtn" for="tfile" id="ts1">📷 Scan a card</label><label class="btn alt mbtn" for="tfile2" id="ts2" style="margin-top:8px">🖼️ Scan photos</label><button class="btn alt mbtn" id="tsn" style="margin-top:8px">＋ Search by name</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Close</button>`);
   $('#no').onclick=()=>closeModal();
@@ -2236,7 +2274,7 @@ function lyApply(x){const b=BD.binders.find(z=>z.id===x.bid);if(!b)return 'missi
     np.push(row)}
   const nl=[];for(const r of LS){const o=take(r);if(!o)return 'stale';nl.push(o)}
   if([...pool.values()].some(a=>a.length))return 'stale';
-  b.pages=np;b.loose=nl;bSave();return 'ok'}
+  b.pages=np;BD.loose.splice(0,BD.loose.length,...nl);b.loose=BD.loose;bSave();return 'ok'}
 function lyDo(x,act,after){
   if(act==='apply'){const r=lyApply(x);if(r!=='ok'){toast(r==='missing'?"That binder isn't on this phone":"Your binder changed since this was sent, so it can't be applied. You can dismiss it.");return}toast('Layout applied')}
   else toast('Dismissed');
@@ -2268,7 +2306,7 @@ async function fvBinder(my){
     catch(e){if(my!==FV.rid)return;fvErr(e.message);return}
     if(my!==FV.rid)return}
   const g=FVC.g,b=g.data,idx=Math.min(Math.max(FV.page,0),b.pages.length-1),pg=b.pages[idx];FV.page=idx;
-  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0)+looseVal(b),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0);
+  const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0);
   const cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
   el.innerHTML=`<div style="display:flex;align-items:center;gap:10px;min-width:0"><button class="chip" id="fvback" style="flex:0 0 auto">← Back</button><div style="min-width:0;display:flex;align-items:baseline;gap:6px;flex:1"><h3 style="margin:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(g.name)}</h3><span class="mu" style="flex:0 0 auto;white-space:nowrap">· @${esc(g.owner)}</span></div></div>${g.owner!==ACC.handle&&g.rel==='none'?`<div class="row" style="margin:6px 0"><button class="chip sm" id="fvprof">➕ Add @${esc(g.owner)} as a friend</button></div>`:''}
   <p class="btot"><b>Page ${money(pv)}</b> · Binder ${money(tv)} · ${cnt} card${cnt===1?'':'s'}${wc?`<br><span>♡ Wishlist ${money(wl)} · ${wc} card${wc===1?'':'s'}</span>`:''}</p>${(b.loose||[]).length?`<div style="text-align:center;margin:-2px 0 6px"><button class="chip sm" id="fvloose">📦 Unsorted (${b.loose.length})</button></div>`:''}
