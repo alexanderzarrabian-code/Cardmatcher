@@ -676,7 +676,7 @@ function render(){
   <a class="hero" href="${esc(link(c,S.v))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}</div></a>
   <div class="chips">${c.vk.map(k=>`<button class="chip" data-v="${esc(k)}" style="${k===S.v?'border-color:var(--ac);color:var(--ac)':''}">${esc(k)} · NM ${money(mk(c,k))}${shaky(c,k)?' ⚠':''}</button>`).join('')}</div>
   <div class="panel match" id="frp"></div>
-  <details class="fold" open id="rfold"><summary><span id="h"></span></summary><div class="foldbody">
+  <details class="fold" id="rfold"><summary><span id="h"></span></summary><div class="foldbody">
   <div class="row mu" style="align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:8px">Sort <select id="sort" style="flex:1;min-width:0"><option value="near">Closest price</option><option value="lo">Low to high</option><option value="hi">High to low</option><option value="az">A to Z</option></select><button class="chip" id="fbtn" style="flex:0 0 auto;white-space:nowrap">⚙ Filters</button></div>
   <div id="fbar" class="fbarx"></div>
   <div class="grid" id="sim"></div><button class="btn" id="more" style="margin-top:10px" hidden></button></div></details>`;
