@@ -91,6 +91,11 @@ label.mu{color:var(--mu)}
 .chips::-webkit-scrollbar{display:none}
 .bsum{list-style:none;cursor:pointer;text-align:center;font-weight:800;color:#fff;border-radius:14px;background:var(--alt);border:2px solid var(--gold);box-shadow:var(--shadow);padding:9px;font-size:15px}
 .btot{text-align:center;margin:6px 0;font-size:15px}
+.tmath{margin:12px 0 4px;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px}
+.tm{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;font-size:16px}.tm b{font-size:18px;font-variant-numeric:tabular-nums}.tm small{color:var(--mu);font-size:12px;margin-left:4px}
+.tm.sub{font-size:13px;color:var(--mu)}.tm.sub b{font-size:15px}
+.tm.tot{border-top:2px solid var(--line);margin-top:4px;padding-top:9px;font-weight:800;font-size:17px}.tm.tot b{font-size:24px}.tm.tot.up b{color:var(--aqt)}.tm.tot.dn b{color:#f0a070}
+#tset>.panel{margin-bottom:8px}#tfbar .fbar{border:0;background:none;padding:0;margin:0}
 .btot span{color:var(--mu);font-size:13px}
 .bgrid{display:grid;gap:4px;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:4px;margin:8px auto}
 .bgrid.wide{margin:8px -14px;gap:3px;padding:3px 2px;border-left:0;border-right:0;border-radius:0}
@@ -358,7 +363,7 @@ try{themeApply()}catch(e){}
 <p class="mu" style="margin:8px 0 0">Leave the price boxes blank to see every card, then tap ⚙ Filters on the results to narrow by set, rarity or type.</p>
 <div class="row" style="margin-top:8px"><input id="bmin" type="number" inputmode="decimal" placeholder="Min $"><input id="bmax" type="number" inputmode="decimal" placeholder="Max $"></div>
 <div class="row"><input id="bname" type="text" placeholder="Pokémon name (optional)"></div>
-<div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip on" data-bs="hi">Price ↓</button><button class="chip" data-bs="lo">Price ↑</button><label style="margin-left:6px"><input type="checkbox" id="binc"> include uncertain</label></div>
+<div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip on" data-bs="hi">Price ↓</button><button class="chip" data-bs="lo">Price ↑</button></div>
 <button class="btn alt" id="bgo">Show cards</button></details>
 <div id="srecent"></div>
 </div>
@@ -380,7 +385,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const status=t=>$('#status').textContent=t||'';
 const money=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const S={f:{},card:null,v:null,alts:[],shown:60,list:[],incl:false,lang:'en',scanSet:'',note:''};
+const S={f:{},card:null,v:null,alts:[],shown:60,list:[],incl:true,lang:'en',scanSet:'',note:''};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.stpb');if(!b)return;const inp=b.parentElement.querySelector('input');if(!inp)return;
   const v=parseFloat(inp.value)||0,up=+b.dataset.dir>0,min=inp.min===''?0:+inp.min;
   let n=up?(v>=10?(Math.floor(v/5)+1)*5:Math.floor(v)+1):(v>10?(Math.ceil(v/5)-1)*5:Math.ceil(v)-1);
@@ -527,7 +532,7 @@ $('#bgo').onclick=async()=>{
   try{await loadData();if(needJP())await loadJP();status('');browseRun()}catch(err){status(err.message)}};
 function browseRun(){
   S.card=null;
-  const lo=parseFloat($('#bmin').value)||0,hiRaw=parseFloat($('#bmax').value),hi=isNaN(hiRaw)?Infinity:hiRaw,inc=$('#binc').checked;
+  const lo=parseFloat($('#bmin').value)||0,hiRaw=parseFloat($('#bmax').value),hi=isNaN(hiRaw)?Infinity:hiRaw,inc=true;
   const words=$('#bname').value.toLowerCase().replace(/[^a-z0-9é' ]/g,' ').split(/\s+/).filter(Boolean);
   const items=[];
   for(const c of activeCards()){
@@ -687,7 +692,6 @@ function draw(){
   const s=$('#sort').value,T=S.budget,a=fApply(S.alts,S.f);
   fRender($('#fbar'),S.f,S.alts,()=>{S.shown=60;draw()});
   if($('#fbtn')){const fd=$('#fbar .fbar'),fb=$('#fbtn');if(fd){fb.textContent=fd.querySelector('summary').textContent;fb.className='chip'+(fCount(S.f)?' on':'');fb.onclick=()=>{fd.open=!fd.open}}}
-  if(!$('#incl')&&$('#fbar .fbar')){const fb=$('#fbar .fbar'),l=document.createElement('label');l.className='mu';l.style.cssText='display:block;margin:2px 0 10px';l.innerHTML='<input type="checkbox" id="incl"> Include cards with uncertain prices ⚠';const ck=l.firstChild;ck.checked=!!S.incl;ck.onchange=e=>{S.incl=e.target.checked;findAlts();draw()};fb.insertBefore(l,fb.lastElementChild)}
   a.sort(s==='lo'?(x,y)=>x.a-y.a:s==='hi'?(x,y)=>y.a-x.a:s==='az'?(x,y)=>x.c.name.localeCompare(y.c.name):(x,y)=>Math.abs(x.a-T)-Math.abs(y.a-T));
   WS_CUR=myWishSet();a.splice(0,a.length,...ftFirst(a));const nf=FT.by.size?FT.nf:0;
   {const tail=a.splice(nf),w1=tail.filter(x=>WS_CUR.has(x.c.i));a.push(...w1,...tail.filter(x=>!WS_CUR.has(x.c.i)));var nw=w1.length}
@@ -1339,7 +1343,7 @@ function bWireDrag(b){DR.b=b;document.querySelectorAll('.pk.has').forEach(el=>{
 
 // ================= Trade (scan a stack, see its value, find cards worth about that) =================
 const TK='bb_trade_v1';
-const T={f:{},fold:{},lists:[],cur:'',mine:[],theirs:[],wish:[],wishVis:'friends',tab:'list',ropen:new Set(),pct:100,incl:false,mode:'about',range:5,lang:'en',review:[],msg:'',shown:40,results:[],rid:0};
+const T={f:{},fold:{},lists:[],cur:'',mine:[],theirs:[],wish:[],wishVis:'friends',tab:'list',ropen:new Set(),pct:100,incl:true,mode:'about',range:5,lang:'en',review:[],msg:'',shown:40,results:[],rid:0};
 const FOLDK='bb_fold_v1';
 try{Object.assign(T.fold,JSON.parse(localStorage.getItem(FOLDK)||'{}'));if(!T.fold._v2){T.fold.rows=true;T.fold._v2=1;localStorage.setItem(FOLDK,JSON.stringify(T.fold))}}catch(e){}
 const tFold=(key,sum,body,def,cls)=>`<details class="fold${cls?' '+cls:''}" data-fk="${key}"${(T.fold[key]===undefined?def:T.fold[key])?' open':''}><summary>${sum}</summary><div class="foldbody">${body}</div></details>`;
@@ -1359,7 +1363,7 @@ const tCurList=()=>T.lists.find(x=>x.id===T.cur)||T.lists[0];
 function tLoad(){try{const j=JSON.parse(localStorage.getItem(TK)||'null');if(j){
   if(Array.isArray(j.lists)&&j.lists.length){T.lists=j.lists.map(l=>({id:String(l.id),name:String(l.name||'List').slice(0,40),items:Array.isArray(l.items)?l.items:[],vis:l.vis||(l.share===false?'private':'friends')}));T.cur=j.cur}
   else T.lists=[{id:'main',name:'My trade list',items:Array.isArray(j.mine)?j.mine:[],vis:j.share===false?'private':'friends'}];
-  T.theirs=Array.isArray(j.theirs)?j.theirs:[];T.pct=+j.pct||100;T.incl=!!j.incl;T.wish=Array.isArray(j.wish)?j.wish.filter(x=>x&&x.i&&x.k):[];T.wishVis=j.wishVis||'friends'}}catch(e){}
+  T.theirs=Array.isArray(j.theirs)?j.theirs:[];T.pct=+j.pct||100;T.incl=true;T.wish=Array.isArray(j.wish)?j.wish.filter(x=>x&&x.i&&x.k):[];T.wishVis=j.wishVis||'friends'}}catch(e){}
   if(!T.lists.length)T.lists=[{id:'main',name:'My trade list',items:[],vis:'friends'}];
   tSetCur(T.cur)}
 function tSave(){try{localStorage.setItem(TK,JSON.stringify({v:2,lists:T.lists,cur:T.cur,theirs:T.theirs,pct:T.pct,incl:T.incl,wish:T.wish,wishVis:T.wishVis}))}catch(e){}tradeSyncSoon()}
@@ -1413,16 +1417,20 @@ function tListHtml(){
   ${T.review.length?`<h3>Needs a quick look (${T.review.length})</h3>${T.review.map(rv=>`<div class="review"><div style="display:flex;gap:10px;align-items:center">${rv.thumb?`<img src="${rv.thumb}" alt="" style="width:64px;border-radius:6px">`:''}<div><b>${esc(rv.label||'Unknown card')}</b><div class="mu">${esc(rv.note||'Tap the right one:')}</div></div></div>${rv.pairs.map((p,n)=>`<button class="item pair" data-act="pair" data-r="${rv.id}" data-p="${n}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b>${p.c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(p.c.set)} · #${esc(p.c.number)}<br>${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-act="manual" data-r="${rv.id}">Search by name</button><button class="btn alt" data-act="skip" data-r="${rv.id}">Skip</button></div></div>`).join('')}`:''}
   <div class="scrl" id="tscr">${T.mine.length?T.mine.map((r,i)=>tRow(r,'mine',i)).join(''):'<p class="mu">Tap ＋ Add to scan or search cards you want to trade or sell.</p>'}</div>`,true,'own')}`;
   const toolsH=`${T.mine.length?`<p class="mu" style="margin:4px 2px 10px">Your side: <b>${esc(cl.name)}</b> · ${T.mine.length} card${T.mine.length===1?'':'s'} · ${money(a.val)} <button class="chip sm" data-sw2="list" style="margin-left:4px">Edit</button></p>`:`<p class="mu" style="margin:4px 2px 10px">Your side uses your trade list. Add cards in Collection → 🔄 Trade list, or count only their side below.</p>`}${''+tFold('calc',`<span style="white-space:nowrap">Trade calculator</span> <span class="mu">${mathSum}</span>`,`<div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap"><span class="mu" style="white-space:nowrap">Count mine at</span><div class="chips" style="padding:0">${[100,90,80,70].map(n=>`<button class="chip${T.pct===n?' on':''}" data-act="pct" data-v="${n}">${n}%</button>`).join('')}</div></div>
-  <details class="fbar" style="margin:6px 0 0"><summary>⚙ Options${a.skipped?` <span class="warn">(${a.skipped} left out ⚠)</span>`:''}</summary><label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="tinc"${T.incl?' checked':''}> count uncertain-price cards</label></details>
   <div class="row" style="align-items:center;justify-content:space-between;margin:12px 0 4px"><h4 class="mh" style="margin:0">Their side <span class="mu">(${T.theirs.length} card${T.theirs.length===1?'':'s'}, ${money(b.val)})</span></h4><button class="chip on" data-act="addtheirs">＋ Add by name</button></div>
   ${T.theirs.length?T.theirs.map((r,i)=>tRow(r,'theirs',i)).join(''):'<p class="mu" style="margin:0">Optional: add what you would get.</p>'}
-  ${T.mine.length&&T.theirs.length?`<p class="btot"><b>${diff>=0?`You're ahead ${money(diff)}`:`You owe ${money(-diff)}`}</b><br><span>your trade value vs their market value</span></p>`:''}`,false)}
-  ${!T.mine.length?'':tFold('find',`Cards worth about ${money(Math.max(0,diff))}`,`<details class="fbar"><summary>⚙ Options <span class="mu">${T.lang==='en'?'English':T.lang==='jp'?'Japanese':'Both'} · ${T.mode==='about'?'about this value':'up to this value'}</span></summary><div class="panel" style="margin-top:0"><div class="prow"><span>Cards</span><div class="chips"><button class="chip${T.lang==='en'?' on':''}" data-act="tlang" data-v="en">English</button><button class="chip${T.lang==='jp'?' on':''}" data-act="tlang" data-v="jp">Japanese</button><button class="chip${T.lang==='both'?' on':''}" data-act="tlang" data-v="both">Both</button></div></div>
+  ${T.mine.length?`<div class="tmath"><div class="tm"><span>Your side <small>${T.mine.length} card${T.mine.length===1?'':'s'}</small></span><b>${money(a.val)}</b></div>
+  ${T.pct!==100?`<div class="tm sub"><span>Counted at ${T.pct}%</span><b>${money(tv)}</b></div>`:''}
+  ${T.theirs.length?`<div class="tm"><span>Their side <small>${T.theirs.length} card${T.theirs.length===1?'':'s'}</small></span><b>− ${money(b.val)}</b></div>
+  <div class="tm tot ${diff>=0?'up':'dn'}"><span>${diff>=0?"You're ahead":'You owe'}</span><b>${money(Math.abs(diff))}</b></div>
+  <p class="mu" style="margin:6px 0 0;font-size:12px">${diff>0?`Pick cards worth about ${money(diff)} below to even it out.`:diff<0?'Their side is worth more than yours.':'Even trade.'}</p>`
+  :`<div class="tm tot up"><span>Your trade value</span><b>${money(tv)}</b></div><p class="mu" style="margin:6px 0 0;font-size:12px">Add their cards above, or pick cards worth about ${money(tv)} below.</p>`}</div>`:''}`,false)}
+  ${!T.mine.length?'':tFold('find',`Cards worth about ${money(Math.max(0,diff))}`,`<details class="fbar" id="tset"${TSET.open?' open':''}><summary id="tsetsum">⚙ Search settings</summary><div class="panel" style="margin-top:0"><div class="prow"><span>Cards</span><div class="chips"><button class="chip${T.lang==='en'?' on':''}" data-act="tlang" data-v="en">English</button><button class="chip${T.lang==='jp'?' on':''}" data-act="tlang" data-v="jp">Japanese</button><button class="chip${T.lang==='both'?' on':''}" data-act="tlang" data-v="both">Both</button></div></div>
   <div class="prow"><span>Show</span><div class="chips"><button class="chip${T.mode==='about'?' on':''}" data-act="mode" data-v="about">About this value</button><button class="chip${T.mode==='upto'?' on':''}" data-act="mode" data-v="upto">Up to this value</button></div></div>
-  ${T.mode==='about'?`<div class="prow"><span>Range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="trng" type="number" inputmode="decimal" min="0" step="1" value="${T.range}"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div>`:''}</div></details>
-  <div id="tfbar"></div><div id="tres"></div>`,false)}`;
+  ${T.mode==='about'?`<div class="prow"><span>Range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="trng" type="number" inputmode="decimal" min="0" step="1" value="${T.range}"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div>`:''}</div>
+  <div id="tfbar" class="fbarx"></div></details><div id="tres"></div>`,false)}`;
   return T.tab==='calc'?toolsH:listH}
-const TOPT={c:false,f:false};
+const TOPT={c:false,f:false},TSET={open:false};
 function tWishHtml(bw){
   return `<div class="gbox"><div class="lhead gh2"><div style="min-width:0"><b class="lname">♡ My wishlist</b><div class="mu">${T.wish.length+bw.length} card${T.wish.length+bw.length===1?'':'s'} · <button class="linkb" data-act="wvis" aria-label="Who can see this">${visLabel(tVis(wishObj))} ▾</button></div></div><div class="row" style="margin:0;flex:0 0 auto"><button class="chip on" data-act="tadd">＋ Add</button></div></div><div class="gb">
   ${T.msg?`<p class="mu" id="tmsg" style="color:var(--ac)">${esc(T.msg)}</p>`:''}
@@ -1448,12 +1456,15 @@ const fitTo=(l,below,min)=>{if(l)l.style.maxHeight=Math.max(min,innerHeight-(l.g
 let FIT=null;window.addEventListener('resize',()=>{try{FIT&&FIT()}catch(e){}});
 function tScr(){const l=$('#tscr'),v=$('#tradeView');if(!l||v.hidden)return;const f=l.closest('details.fold,.gbox');fitTo(l,8+(f?Math.min(260,Math.max(0,v.getBoundingClientRect().bottom-f.getBoundingClientRect().bottom)):0),150)}
 
+function tSetSum(){const s=$('#tsetsum'),d=$('#tset');if(!s)return;const n=fCount(T.f);
+  s.innerHTML=`⚙ Search settings <span class="mu" style="font-weight:600">${T.lang==='en'?'English':T.lang==='jp'?'Japanese':'Both'} · ${T.mode==='about'?'±'+money(Math.max(0,+T.range||0)):'up to'}${n?' · '+n+' filter'+(n===1?'':'s'):''}</span>`;
+  if(d&&!d._w){d._w=1;d.addEventListener('toggle',()=>{TSET.open=d.open})}}
 function tResults(){
   const box=$('#tres');if(!box)return;
   const a=tSum(T.mine),b=tSum(T.theirs),target=Math.max(0,a.val*T.pct/100-b.val);
   const fb=$('#tfbar');
   if(!T.mine.length){if(fb)fb.innerHTML='';box.innerHTML='<p class="mu">Add cards to your side to see what they could get you.</p>';return}
-  if(target<=0){if(fb)fb.innerHTML='';box.innerHTML='<p class="mu">Nothing left to spend. Their side already covers your trade value.</p>';return}
+  if(target<=0){if(fb)fb.innerHTML='';tSetSum();box.innerHTML='<p class="mu">Nothing left to spend. Their side already covers your trade value.</p>';return}
   const rg=Math.max(0,+T.range||0),items=[];
   for(const c of tPool()){let best=null;
     for(const k of c.vk){const m=c.v[k][0];if(!(m>0)||(!T.incl&&shaky(c,k)))continue;
@@ -1461,10 +1472,10 @@ function tResults(){
       else if(m<=target&&(!best||m>best.a))best={c,k,a:m}}
     if(best)items.push(best)}
   items.sort((x,y)=>T.mode==='about'?Math.abs(x.a-target)-Math.abs(y.a-target)||y.a-x.a:y.a-x.a);
-  fRender(fb,T.f,items,()=>{T.shown=40;tResults()});WS_CUR=myWishSet();
+  fRender(fb,T.f,items,()=>{T.shown=40;tResults()});{const d=fb.querySelector('details.fbar');if(d)d.open=true}tSetSum();WS_CUR=myWishSet();
   const all=items.length,L=fApply(items,T.f);items.length=0;items.push(...ftFirst(L));const nf=FT.by.size?FT.nf:0;
   T.results=items;
-  box.innerHTML=`<p class="mu">${items.length}${items.length!==all?' of '+all:''} card${all===1?'':'s'} ${T.mode==='about'?`within ±${money(rg)} of ${money(target)}`:`up to ${money(target)}`} </p><div class="grid">${items.slice(0,T.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 From your friends\' lists ('+nf+')</div>':'')+(nf&&n===nf?'<div class="gh oth">Other cards</div>':'')+`<div class="item"><a target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)} style="color:inherit;text-decoration:none">${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}</div><div class="prow3"><span class="tag">${money(x.a)}</span>${x.c.vk&&x.c.vk.length>1?' <span class="mu pt">'+esc(x.k)+'</span>':''}<span class="chip sm wl${wlOn(x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" aria-label="Wishlist" style="margin-left:auto">${wlOn(x.c.i)?'♥':'♡'}</span><button class="chip sm" data-act="get" data-n="${n}">＋ Get</button></div></a></div>`).join('')}</div>${items.length>T.shown?'<button class="btn" data-act="more" style="margin-top:10px">Show more</button>':''}`;WS_CUR=null}
+  box.innerHTML=`<p class="mu">${items.length}${items.length!==all?' of '+all:''} card${all===1?'':'s'} ${T.mode==='about'?`within ±${money(rg)} of ${money(target)}`:`up to ${money(target)}`} </p><div class="grid">${items.slice(0,T.shown).map((x,n)=>(nf&&n===0?'<div class="gh">👥 From your friends\' lists ('+nf+')</div>':'')+(nf&&n===nf?'<div class="gh oth">Other cards</div>':'')+`<div class="item"><a target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)} style="color:inherit;text-decoration:none;display:block">${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""></a><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}</div><div class="prow3"><span class="tag">${money(x.a)}</span>${x.c.vk&&x.c.vk.length>1?' <span class="mu pt">'+esc(x.k)+'</span>':''}<span class="chip sm wl${wlOn(x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" aria-label="Wishlist" style="margin-left:auto">${wlOn(x.c.i)?'♥':'♡'}</span><button class="chip sm" data-act="get" data-n="${n}">＋ Get</button></div></div>`).join('')}</div>${items.length>T.shown?'<button class="btn" data-act="more" style="margin-top:10px">Show more</button>':''}`;WS_CUR=null}
 
 // generic card picker (search by name, pick a printing)
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wl]');if(!b)return;
