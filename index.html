@@ -171,6 +171,7 @@ details.fold>summary::after{content:'▾';color:var(--mu)}
 .banner{padding-bottom:20px!important}
 #setbtn::after,#helpbtn::after,#frbtn::after,#msgbtn::after{content:attr(data-l);position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:700;color:var(--mu);white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 .tabs.t4 .tab{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px!important;padding:6px 0!important;line-height:1.1;position:relative}.tabs.t4 .tab i{font-style:normal;font-size:17px;line-height:1}.tabs.t4 .tab .nb{position:absolute;top:2px;right:6px}
+.addrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.addrow .chip{flex:1 1 auto;justify-content:center;text-align:center}
 #scanfab{flex:0 0 58px;width:58px;height:58px;margin:-24px 2px 0;border-radius:50%;border:3px solid var(--bg);background:var(--ac);color:var(--onac);font-size:24px;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;align-self:flex-start}
 #scanfab:active{transform:scale(.94)}
 #undo{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:60;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:12px;background:var(--surf);border:1px solid var(--line);box-shadow:var(--shadow);transform:translateY(140%);opacity:0;transition:all .22s ease;pointer-events:none}
@@ -671,8 +672,9 @@ function render(){
   const c=S.card,v=c.v[S.v],p=v[0];sCollapse(c.name);recentAdd(c);
   S.budget=p;
   (sOptsHome(),$('#out')).innerHTML=`${S.list.length>1?'<button class="chip" id="back">← Back to matches</button>':''}
+  <div class="addrow"><button class="chip on" data-add="bind">📒 Add to binder</button><button class="chip" data-add="trade">🔄 Trade list</button><button class="chip" data-add="wish">♡ Wishlist</button></div>
   <a class="hero" href="${esc(link(c,S.v))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}</div></a>
-  <div class="chips">${c.vk.map(k=>`<button class="chip" data-v="${esc(k)}" style="${k===S.v?'border-color:var(--ac);color:var(--ac)':''}">${esc(k)} · NM ${money(mk(c,k))}${shaky(c,k)?' ⚠':''}</button>`).join('')}<button class="chip" id="hwish"></button></div>
+  <div class="chips">${c.vk.map(k=>`<button class="chip" data-v="${esc(k)}" style="${k===S.v?'border-color:var(--ac);color:var(--ac)':''}">${esc(k)} · NM ${money(mk(c,k))}${shaky(c,k)?' ⚠':''}</button>`).join('')}</div>
   <div class="panel match" id="frp"></div>
   <details class="fold" open id="rfold"><summary><span id="h"></span></summary><div class="foldbody">
   <div class="row mu" style="align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:8px">Sort <select id="sort" style="flex:1;min-width:0"><option value="near">Closest price</option><option value="lo">Low to high</option><option value="hi">High to low</option><option value="az">A to Z</option></select><button class="chip" id="fbtn" style="flex:0 0 auto;white-space:nowrap">⚙ Filters</button></div>
@@ -681,9 +683,8 @@ function render(){
   if($('#back'))$('#back').onclick=picker;
   document.querySelectorAll('.chip[data-v]').forEach(b=>b.onclick=()=>{S.v=b.dataset.v;render()});
   $('#sort').onchange=draw;$('#more').onclick=()=>{S.shown+=60;draw()};
-  const wlab=()=>{const on=T.wish.some(x=>x.i===c.i);const h=$('#hwish');h.className='chip'+(on?' on':'');h.textContent=on?'♥ On wishlist':'♡ Add to wishlist'};wlab();
-  $('#hwish').onclick=()=>{const n=T.wish.findIndex(x=>x.i===c.i);if(n>=0)T.wish.splice(n,1);else T.wish.push({i:c.i,k:S.v});tSave();wlab();toast(n>=0?'Removed from wishlist':'Added to your wishlist')};
-  findAlts();draw();sOptsToFilters();fillFriendPanel();if(FAB.on){FAB.on=false;setTimeout(fabDest,500)}}
+  document.querySelectorAll('#out [data-add]').forEach(b=>b.onclick=()=>addFromPrice(b.dataset.add));
+  findAlts();draw();sOptsToFilters();fillFriendPanel();FAB.on=false}
 
 
 // ---- 📷 Scan from anywhere: scan, then choose where it goes ----
@@ -691,17 +692,11 @@ const FAB={on:false};
 $('#scanfab').onclick=()=>{if(G.on)return;modal(`<h3>📷 Scan a card</h3><label class="btn mbtn" for="gfile" id="gf1">📷 Take photo</label><label class="btn alt mbtn" for="gfile2" id="gf2" style="margin-top:8px">🖼️ From photos</label><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
   $('#no').onclick=()=>closeModal();for(const id of ['#gf1','#gf2'])$(id).addEventListener('click',()=>setTimeout(closeModal,400))};
 for(const id of ['#gfile','#gfile2'])$(id).onchange=e=>{const fs=e.target.files;if(!fs||!fs[0])return;FAB.on=true;showTab('find');onPick({target:{files:[fs[0]]}}).finally(()=>{e.target.value=''})};
-function fabDest(){const c=S.card;if(!c)return;const k=S.v,a=c.v[k]?c.v[k][0]:0;
-  modal(`<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><img src="${esc(c.img)}" alt="" style="width:64px;border-radius:6px"><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)} · ${esc(k)}</div><b class="tp">${money(a)}</b></div></div>
-  <h3 style="margin:0 0 8px">Where should it go?</h3>
-  <button class="btn mbtn" id="fd1">📒 My binders <span style="font-weight:500;opacity:.75">(Unsorted)</span></button>
-  <button class="btn alt mbtn" id="fd2" style="margin-top:8px">🔄 My trade list</button>
-  <button class="btn alt mbtn" id="fd3" style="margin-top:8px">♡ My wishlist</button>
-  <button class="btn alt mbtn" id="no" style="margin-top:8px">💲 Just checking the price</button>`);
-  $('#no').onclick=()=>closeModal();
-  $('#fd1').onclick=()=>{const sn=undoSnap();bPile();BD.loose.push({i:c.i,k,a});bSave();closeModal();undoBar(c.name+' added to Unsorted',sn)};
-  $('#fd2').onclick=()=>{const sn=undoSnap();T.lists[0].items.push({i:c.i,k,m:'either'});tSave();closeModal();undoBar(c.name+' added to your trade list',sn)};
-  $('#fd3').onclick=()=>{const sn=undoSnap();if(!T.wish.some(x=>x.i===c.i))T.wish.push({i:c.i,k});tSave();closeModal();undoBar(c.name+' added to your wishlist',sn);if($('#hwish'))render()}}
+// add the card you just looked up, then go to where it landed
+function addFromPrice(where){const c=S.card;if(!c)return;const k=S.v,a=c.v[k]?c.v[k][0]:0,sn=undoSnap();
+  if(where==='bind'){bPile();BD.loose.push({i:c.i,k,a});bSave();showTab('binders');setTimeout(()=>{const b=curB();if(b)bUnsorted(b);undoBar(c.name+' added to Unsorted',sn)},350)}
+  else if(where==='trade'){if(!T.lists[0].items.some(x=>x.i===c.i&&x.k===k))T.lists[0].items.push({i:c.i,k,m:'either'});tSave();navKey('list');setTimeout(()=>undoBar(c.name+' added to your trade list',sn),300)}
+  else{if(!T.wish.some(x=>x.i===c.i))T.wish.push({i:c.i,k});tSave();navKey('wish');setTimeout(()=>undoBar(c.name+' added to your wishlist',sn),300)}}
 // ---- Alternatives: every card with any printing priced within +/- $range ----
 function findAlts(){
   const d=Math.max(1,+$('#range').value||5),lo=Math.max(0,S.budget-d),hi=S.budget+d;
