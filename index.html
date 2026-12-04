@@ -93,7 +93,7 @@ label.mu{color:var(--mu)}
 .btot{text-align:center;margin:6px 0;font-size:15px}
 .tmath{margin:12px 0 4px;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 12px}
 .tm{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;font-size:16px}.tm b{font-size:18px;font-variant-numeric:tabular-nums}.tm small{color:var(--mu);font-size:12px;margin-left:4px}
-.tm.sub{font-size:13px;color:var(--mu)}.tm.sub b{font-size:15px}
+.trh .trbtn{margin-left:auto;flex:0 0 auto;align-self:center}.tl .chip[data-sp]{padding:2px 9px}.tab .nb{margin-left:3px;padding:0 5px;font-size:10px;line-height:15px;min-width:15px}.tm.sub{font-size:13px;color:var(--mu)}.tm.sub b{font-size:15px}
 .tm.tot{border-top:2px solid var(--line);margin-top:4px;padding-top:9px;font-weight:800;font-size:17px}.tm.tot b{font-size:24px}.tm.tot.up b{color:var(--aqt)}.tm.tot.dn b{color:#f0a070}
 #tset>.panel{margin-bottom:8px}#tfbar .fbar{border:0;background:none;padding:0;margin:0}
 .btot span{color:var(--mu);font-size:13px}
@@ -750,8 +750,8 @@ const matchNew=()=>{if(!ACC.handle)return 0;const sn=mSeenGet();return matchKeys
 function matchMarkSeen(){try{localStorage.setItem('bb_match_seen',JSON.stringify(matchKeys()))}catch(e){}tabLabel()}
 document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('match')&&e.target.open){matchMarkSeen();const b=e.target.querySelector('.bell');if(b)b.remove()}},true);
 let FVREQ=0,FVDM=0,FVSUG=0,FVFEED=0;
-function notifCount(){return ACC.handle?FVREQ+FVOFF+FVFEED+matchNew():0}
-function tabLabel(){const n=notifCount()+FVDM,t=document.getElementById('msgbtn');if(t)t.innerHTML='💬'+(n?'<span class="nb hot">'+(n>9?'9+':n)+'</span>':'');const fr=document.getElementById('frbtn'),fn=ACC.handle?FVREQ:0;if(fr)fr.innerHTML='👥'+(fn?'<span class="nb hot">'+(fn>9?'9+':fn)+'</span>':'');document.querySelectorAll('.ibar [data-ia]').forEach(b=>{const k=b.dataset.ia==='msg'?FVDM:b.dataset.ia==='offers'?FVOFF:notifCount()-FVOFF;const sp=b.querySelector('.nb');if(sp)sp.remove();if(k)b.insertAdjacentHTML('beforeend','<span class="nb hot">'+(k>9?'9+':k)+'</span>')})}
+function notifCount(){return ACC.handle?FVREQ+FVFEED+matchNew():0}
+function tabLabel(){{const tb=document.querySelector('.tab[data-tab="tfind"]'),k=ACC.handle?FVOFF:0;if(tb)tb.innerHTML='🤝 Trade'+(k?'<span class="nb hot">'+(k>9?'9+':k)+'</span>':'');const oc=document.querySelector('#subsw [data-sw="offers"]');if(oc)oc.innerHTML='📬 Offers'+(k?' <span class="nb hot">'+k+'</span>':'')}const n=notifCount()+FVDM,t=document.getElementById('msgbtn');if(t)t.innerHTML='💬'+(n?'<span class="nb hot">'+(n>9?'9+':n)+'</span>':'');const fr=document.getElementById('frbtn'),fn=ACC.handle?FVREQ:0;if(fr)fr.innerHTML='👥'+(fn?'<span class="nb hot">'+(fn>9?'9+':fn)+'</span>':'');document.querySelectorAll('.ibar [data-ia]').forEach(b=>{const k=b.dataset.ia==='msg'?FVDM:notifCount();const sp=b.querySelector('.nb');if(sp)sp.remove();if(k)b.insertAdjacentHTML('beforeend','<span class="nb hot">'+(k>9?'9+':k)+'</span>')})}
 const owners=a=>[...new Set(a.map(x=>x.o))];
 const ownTxt=a=>{const o=owners(a);return '@'+esc(o[0])+(o.length>1?' +'+(o.length-1):'')};
 function pkMk(r){ // marker on a binder pocket
@@ -859,24 +859,26 @@ async function brRender(){
       const val=x=>{const c=cardById(x.i);return x.p>0?x.p:(c&&c.v[x.k]?c.v[x.k][0]:0)};
       const L=[...P.values()].filter(p=>brScope(p.rel)&&(!qh.length||qh.every(t=>p.h.includes(t)))).map(p=>{
         const has=p.has.filter(cOk),wants=p.wants.filter(cOk);
-        return {...p,has,wants,hy:has.filter(x=>wish.has(x.i)),wy:wants.filter(x=>listed.has(x.i))}}).filter(p=>(p.has.length||p.wants.length)&&(!qc.length||p.has.length||p.wants.length));
+        const hs=[...has].sort((a,b)=>wish.has(b.i)-wish.has(a.i)),ws=[...wants].sort((a,b)=>listed.has(b.i)-listed.has(a.i));
+        return {...p,has:hs,wants:ws,hy:hs.filter(x=>wish.has(x.i)),wy:ws.filter(x=>listed.has(x.i))}}).filter(p=>(p.has.length||p.wants.length)&&(!qc.length||p.has.length||p.wants.length));
       L.sort((a,b)=>(b.hy.length+b.wy.length>0)-(a.hy.length+a.wy.length>0)||(b.rel==='friend')-(a.rel==='friend')||(b.hy.length+b.wy.length)-(a.hy.length+a.wy.length)||a.h.localeCompare(b.h));
       const th=(arr)=>arr.slice(0,4).map(x=>{const c=cardById(x.i);return c?`<img src="${esc(c.img)}" alt="" loading="lazy">`:''}).join('')+(arr.length>4?`<span class="mu">+${arr.length-4}</span>`:'');
       const sum=a=>a.reduce((t,x)=>t+val(x),0);
-      const row=(x,n,kind)=>{const c=cardById(x.i);if(!c)return '';const v=val(x),star=kind==='h'?wish.has(x.i):listed.has(x.i);return `<button class="tl${star?' hot':''}" data-ti="${kind}${n}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:4px 8px;margin-bottom:6px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:30px;flex:0 0 30px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${star?(kind==='h'?' 🎯':' 🎁'):''}<div class="mu">${esc(x.k)}</div></div><b class="tp">${v>0?money(v)+(x.p>0?'*':''):'—'}</b></button>`};
+      const row=(x,n,kind,p0)=>{const c=cardById(x.i);if(!c)return '';const v=val(x),star=kind==='h'?wish.has(x.i):listed.has(x.i);return `<button class="tl${star?' hot':''}" data-ti="${kind}${n}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:4px 8px;margin-bottom:6px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:30px;flex:0 0 30px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${star?(kind==='h'?' 🎯':' 🎁'):''}<div class="mu">${esc(x.k)}</div></div><b class="tp">${v>0?money(v)+(x.p>0?'*':''):'—'}</b>${kind==='h'&&p0.rel==='friend'?`<span class="chip sm on" role="button" data-sp="${n}" style="margin-left:6px">＋</span>`:''}</button>`};
       const card=(p,pi)=>{const m=p.hy.length||p.wy.length;
-        return `<details class="fold own tcard"${qc.length?' open':''} data-pi="${pi}"><summary><span class="trh"><span class="fav">${esc(p.h[0].toUpperCase())}</span><span style="min-width:0;flex:1"><b>@${esc(p.h)}</b>${p.rel==='friend'?' 👥':''}<span class="mu" style="display:block;font-size:13px">${m?[p.hy.length?'🎯 '+p.hy.length+' you want':'',p.wy.length?'🎁 wants '+p.wy.length+' of yours':''].filter(Boolean).join(' · '):p.has.length+' for trade · '+p.wants.length+' wanted'}</span></span></span></summary><div class="foldbody">
+        return `<details class="fold own tcard"${qc.length?' open':''} data-pi="${pi}"><summary><span class="trh"><span class="fav">${esc(p.h[0].toUpperCase())}</span><span style="min-width:0;flex:1"><b>@${esc(p.h)}</b>${p.rel==='friend'?' 👥':''}<span class="mu" style="display:block;font-size:13px">${m?[p.hy.length?'🎯 '+p.hy.length+' you want':'',p.wy.length?'🎁 wants '+p.wy.length+' of yours':''].filter(Boolean).join(' · '):p.has.length+' for trade · '+p.wants.length+' wanted'}</span></span>${p.rel==='friend'?`<button class="chip sm on trbtn" data-st="${pi}">🤝 Trade</button>`:`<button class="chip sm trbtn" data-af="${pi}">➕ Add</button>`}</span></summary><div class="foldbody">
         ${p.hy.length?`<div class="tmatch"><span>🎯 Has ${p.hy.length} you want</span><span class="fth">${th(p.hy)}</span><b class="tp">${money(sum(p.hy))}</b></div>`:''}
         ${p.wy.length?`<div class="tmatch"><span>🎁 Wants ${p.wy.length} of yours</span><span class="fth">${th(p.wy)}</span><b class="tp">${money(sum(p.wy))}</b></div>`:''}
-        <div class="tbtns">${m?(p.rel==='friend'?`<button class="chip sm on" data-st="${pi}">🤝 Start trade</button>`:`<button class="chip sm on" data-af="${pi}">➕ Add friend</button>`):''}${p.has.length?`<button class="chip sm" data-tl="h">For trade ${p.has.length}</button>`:''}${p.wants.length?`<button class="chip sm" data-tl="w">Wants ${p.wants.length}</button>`:''}<button class="chip sm" data-bp="${esc(p.h)}">Profile</button></div>
-        <div class="tlist" data-tlb="h" hidden>${p.has.map((x,n)=>row(x,n,'h')).join('')}</div><div class="tlist" data-tlb="w" hidden>${p.wants.map((x,n)=>row(x,n,'w')).join('')}</div></div></details>`};
+        <div class="tbtns">${p.has.length?`<button class="chip sm on" data-tl="h">For trade ${p.has.length}</button>`:''}${p.wants.length?`<button class="chip sm${p.has.length?'':' on'}" data-tl="w">Wants ${p.wants.length}</button>`:''}<button class="chip sm" data-bp="${esc(p.h)}">Profile</button></div>
+        ${p.rel!=='friend'?'<p class="mu" style="margin:4px 2px 8px;font-size:12.5px">Add @'+esc(p.h)+' as a friend to send them an offer.</p>':''}<div class="tlist" data-tlb="h"${p.has.length?'':' hidden'}>${p.has.map((x,n)=>row(x,n,'h',p)).join('')}</div><div class="tlist" data-tlb="w"${p.has.length?' hidden':''}>${p.wants.map((x,n)=>row(x,n,'w',p)).join('')}</div></div></details>`};
       const nm=L.filter(p=>p.hy.length||p.wy.length).length;
       body.innerHTML=L.length?(nm?`<div class="seclbl" style="margin:4px 2px 8px">🎯 Trades that work for you (${nm})</div>`:'<p class="mu" style="margin:4px 2px 10px">No matches yet. Add cards you want to your ♡ wishlist and cards you\'d trade to your trade list, in Collection.</p>')+L.map((p,pi)=>(nm&&pi===nm?'<div class="seclbl" style="margin:14px 2px 8px">Everyone else trading</div>':'')+card(p,pi)).join(''):brEmpty(qc.length||qh.length?'No one matches that search.':'No trade lists or wishlists to show yet. Invite a friend to start swapping.');
       body.querySelectorAll('[data-bp]').forEach(b=>b.onclick=e=>{e.preventDefault();showTab('friends');fvGo('profile',{handle:b.dataset.bp})});
-      body.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const p=L[+b.dataset.st];
+      body.querySelectorAll('[data-st]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const p=L[+b.dataset.st];
         const give=p.wy.map(x=>{const mi=T.lists.flatMap(l=>l.items).find(y=>y.i===x.i);return {i:x.i,k:mi?mi.k:x.k,p:mi&&mi.p||0}});
         offerStart(p.h,{kind:'offer',get:p.hy.map(x=>({i:x.i,k:x.k,p:x.p||0})),give})});
-      body.querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>brAddFriend(L[+b.dataset.af].h,b));
+      body.querySelectorAll('[data-af]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();brAddFriend(L[+b.dataset.af].h,b)});
+      body.querySelectorAll('[data-pi]').forEach(d=>{const p=L[+d.dataset.pi];d.querySelectorAll('[data-sp]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const x=p.has[+b.dataset.sp];offerStart(p.h,{kind:'offer',get:[{i:x.i,k:x.k,p:x.p||0}],give:[]})})});
       body.querySelectorAll('[data-pi]').forEach(d=>{const p=L[+d.dataset.pi];d.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>{const k=b.dataset.ti[0],x=(k==='h'?p.has:p.wants)[+b.dataset.ti.slice(1)];
         if(k==='h')fvCardMenu(p.h,x.i,x.k,x.p||0,p.rel);else brCardDlg(cardById(x.i),[],[{o:p.h}],fr)});
         d.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{const t=d.querySelector(`[data-tlb="${b.dataset.tl}"]`),o=d.querySelector(`[data-tlb="${b.dataset.tl==='h'?'w':'h'}"]`),bo=d.querySelector(`[data-tl="${b.dataset.tl==='h'?'w':'h'}"]`);t.hidden=!t.hidden;b.classList.toggle('on',!t.hidden);if(o){o.hidden=true;if(bo)bo.classList.remove('on')}})});
@@ -1035,7 +1037,7 @@ function showTab(t,fromPop){
   if(!fromPop&&NAV.tab!==t){NAV.tab=t;navPush()}NAV.tab=t;
   if(t==='calc'){T.tab='calc'}else if(t==='trade'&&T.tab==='calc')T.tab='list';
   if(t==='tfind')BR.chip='trade';if(t==='browse')BR.chip='binders';
-  {const g=grp(t),k=t==='trade'?(T.tab==='wish'?'wish':'list'):t;if(g==='c')NAV.lastC=k;if(g==='t')NAV.lastT=k}
+  {const g=grp(t),k=t==='trade'?(T.tab==='wish'?'wish':'list'):t==='friends'?'offers':t;if(g==='c')NAV.lastC=k;if(g==='t')NAV.lastT=k}
   $('#findView').hidden=t!=='find';$('#binderView').hidden=t!=='binders';$('#tradeView').hidden=t!=='trade'&&t!=='calc';$('#friendsView').hidden=t!=='friends';$('#notifView').hidden=t!=='notif';$('#msgView').hidden=t!=='msg';$('#browseView').hidden=t!=='browse'&&t!=='tfind';
   {const fb=$('#frbtn');if(fb&&t!=='friends')fb.classList.remove('on')}
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',!!(b.dataset.tab===t||(grp(t)&&grp(b.dataset.tab)===grp(t)))));subRender(t);
@@ -1050,14 +1052,14 @@ function showTab(t,fromPop){
 // Collection (binders, trade list, wishlist) and Value (price check, trade calculator) each have a switch at the top.
 const TGRP={binders:'c',tfind:'t',calc:'t',find:'v',browse:'e',friends:'e'};
 // the 'trade' view shows either the wishlist (Collection) or the trade list (Trade)
-const grp=t=>t==='trade'?(T.tab==='wish'?'c':'t'):TGRP[t];
-function navKey(k){if(k==='list'||k==='wish'){T.tab=k;T.msg='';if(NAV.tab==='trade'){showTab('trade',true);navPush()}else showTab('trade')}else showTab(k)}
+const grp=t=>t==='trade'?(T.tab==='wish'?'c':'t'):t==='friends'?((FV.view==='inbox'||FV.view==='offer')?'t':'e'):TGRP[t];
+function navKey(k){if(k==='offers'){if(NAV.tab==='friends')fvGo('inbox');else{Object.assign(FV,{view:'inbox',handle:'',owner:'',id:'',page:0,focus:''});showTab('friends')}return}if(k==='list'||k==='wish'){T.tab=k;T.msg='';if(NAV.tab==='trade'){showTab('trade',true);navPush()}else showTab('trade')}else showTab(k)}
 function subRender(t){const el=$('#subsw');if(!el)return;const g=grp(t);
   if(g!=='c'&&g!=='t'){el.innerHTML='';el.hidden=true;return}el.hidden=false;
   const wn=new Set(T.wish.map(r=>r.i).concat(binderWishes().map(r=>r.i))).size;
   const opts=g==='c'?[['binders','📒 Binders',t==='binders'],['wish',`♡ Wishlist${wn?' ('+wn+')':''}`,t==='trade']]
-    :[['tfind','🔍 Find trades',t==='tfind'],['list','🔄 My trade list',t==='trade'],['calc','🧮 Calculator',t==='calc']];
-  el.innerHTML=`<div class="seg ${opts.length===3?'seg3':'seg2'}">${opts.map(([k,l,on])=>`<button class="${on?'on':''}" data-sw="${k}">${l}</button>`).join('')}</div>`;
+    :[['tfind','🔍 Find',t==='tfind'],['offers',`📬 Offers${ACC.handle&&FVOFF?' <span class="nb hot">'+FVOFF+'</span>':''}`,t==='friends'],['list','🔄 My list',t==='trade'],['calc','🧮 Calc',t==='calc']];
+  el.innerHTML=`<div class="seg ${opts.length>2?'seg3':'seg2'}">${opts.map(([k,l,on])=>`<button class="${on?'on':''}" data-sw="${k}">${l}</button>`).join('')}</div>`;
   el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>navKey(b.dataset.sw))}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const d=b.dataset.tab;if(d==='friends'&&NAV.tab==='friends'&&FV.view!=='home'){fvGo('home');return}
   if(d==='binders'&&grp(NAV.tab)!=='c'){navKey(NAV.lastC||'binders');return}if(d==='tfind'&&grp(NAV.tab)!=='t'){navKey(NAV.lastT||'tfind');return}showTab(d)});
@@ -1765,7 +1767,7 @@ function bVisDlg(b){
 function fvBack(){if(FV.view==='offer'&&OF.back&&OF.back.view&&OF.back.view!=='offer'&&OF.back.view!=='inbox'){fvGo(OF.back.view,OF.back.args||{});return}if(FV.view==='binder'&&FV.via==='br'){FV.via='';exGo(BR.chip);return}if(FV.view==='binder')fvGo(FV.from==='browse'?'browse':'profile',FV.from==='browse'?{}:{handle:FV.owner});else fvGo('home')}
 function fvGo(view,args,fromPop){const from=FV.view;Object.assign(FV,{view,handle:'',owner:'',id:'',page:0,focus:''},args||{});FV.from=from;if(!fromPop)navPush();fvRender()}
 const fvEl=()=>$('#friendsView');
-function fvRender(){const my=++FV.rid;if(NAV.tab==='friends'){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',FV.view!=='inbox'&&FV.view!=='home'&&b.dataset.tab===(FV.via==='br'&&BR.chip==='trade'?'tfind':'browse')));const fb=$('#frbtn');if(fb)fb.classList.toggle('on',FV.view==='home')}else{const fb=$('#frbtn');if(fb)fb.classList.remove('on')}({home:fvHome,profile:fvProfile,binder:fvBinder,browse:fvBrowse,offer:fvOffer,inbox:fvInbox}[FV.view]||fvHome)(my)}
+function fvRender(){const my=++FV.rid;if(NAV.tab==='friends'){const tg=grp('friends')==='t';if(tg)NAV.lastT='offers';document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',tg?b.dataset.tab==='tfind':(FV.view!=='home'&&b.dataset.tab===(FV.via==='br'&&BR.chip==='trade'?'tfind':'browse'))));subRender('friends');const fb=$('#frbtn');if(fb)fb.classList.toggle('on',FV.view==='home')}else{const fb=$('#frbtn');if(fb)fb.classList.remove('on')}({home:fvHome,profile:fvProfile,binder:fvBinder,browse:fvBrowse,offer:fvOffer,inbox:fvInbox}[FV.view]||fvHome)(my)}
 function fvErr(msg){fvEl().innerHTML=`<button class="chip" id="fvback">← Back</button><p class="mu">${esc(msg)}</p>`;$('#fvback').onclick=fvBack}
 const coverHtml=(a,n)=>`<div class="cov">${(a||[]).slice(0,n||4).map(i=>`<img src="${esc(tcgImg(i))}" loading="lazy" alt="">`).join('')}</div>`;
 
@@ -1776,8 +1778,8 @@ function feedItems(r){
   return (r.events||[]).map(e=>{const w=hn(e.actor),isNew=e.at>r.seen,thumbs=(e.data.c||(e.data.i?[e.data.i]:[])).map(i=>cardById(i)).filter(Boolean).slice(0,3).map(c=>`<img src="${esc(c.img)}" alt="" loading="lazy">`).join('');
     const sub=agoS(e.at),base={isNew,pri:e.mine?1:2,sub,thumbs,feed:1},ric=RXK.filter(([k])=>(e.data.k||[]).includes(k)).map(x=>x[1]).join('');
     if(e.kind==='react'){if(!ric)return null;return {...base,icon:ric,txt:`${w} reacted to your ${bn(e)}`,go:()=>{BD.cur=e.ref;BD.page=0;showTab('binders');bRender()}}}
-    if(e.kind==='layout')return {...base,icon:'🧩',txt:`${w} suggested a new layout for your ${bn(e)}`,go:()=>fvGo('inbox')};
-    if(e.kind==='suggest')return {...base,icon:'💡',txt:`${w} suggested ${e.data.n>1?e.data.n+' cards':'a card'} for your ${bn(e)}`,go:()=>fvGo('inbox')};
+    if(e.kind==='layout')return {...base,icon:'🧩',txt:`${w} suggested a new layout for your ${bn(e)}`,go:()=>{showTab('notif');setTimeout(()=>{const x=$('#lyl');if(x)x.scrollIntoView({block:'start'})},900)}};
+    if(e.kind==='suggest')return {...base,icon:'💡',txt:`${w} suggested ${e.data.n>1?e.data.n+' cards':'a card'} for your ${bn(e)}`,go:()=>{showTab('notif');setTimeout(()=>{const x=$('#sgl');if(x)x.scrollIntoView({block:'start'})},900)}};
     if(e.kind==='binder_add')return {...base,icon:'📒',txt:`${w} added ${nm(e.data.n||1)} to ${bn(e)}`,go:()=>fvGo('binder',{owner:e.actor,id:e.ref})};
     if(e.kind==='ask')return {...base,icon:'❓',txt:`${w} is asking what goes in ${bn(e)}`,go:()=>fvGo('binder',{owner:e.actor,id:e.ref})};
     if(e.kind==='trade_add')return {...base,icon:'🔄',txt:`${w} listed ${nm(e.data.n||1)} for trade`,go:()=>fvGo('profile',{handle:e.actor})};
@@ -1841,10 +1843,12 @@ async function fvOffer(my){
   const mine=[],s2=new Set();
   for(const l of T.lists)for(const x of l.items)if(!s2.has(OFK(x))){s2.add(OFK(x));mine.push({i:x.i,k:x.k,p:x.p||0})}
   for(const x of OF.give)if(!s2.has(OFK(x))){s2.add(OFK(x));mine.push(x)}
+  const ofWish=myWishSet(),ofWant=new Set(FW.items.filter(x=>x.o===OF.to).map(x=>x.i));
+  theirs.sort((a,b)=>ofWish.has(b.i)-ofWish.has(a.i));mine.sort((a,b)=>ofWant.has(b.i)-ofWant.has(a.i));
   await fvNeed([...theirs,...mine]);if(my!==FV.rid)return;
   const on=(arr,x)=>arr.some(y=>OFK(y)===OFK(x));
   const sideSum=a=>a.length?a.length+' picked · '+money(offSum(a)):'tap to choose';
-  const row=(x,side,arr)=>{const c=cardById(x.i);if(!c)return '';return `<label class="trow ofr"><input type="checkbox" data-ofs="${side}|${x.i}|${esc(x.k)}|${x.p||0}"${on(arr,x)?' checked':''}><img src="${esc(c.img)}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(c.set)} · ${esc(x.k)}</div></div><div class="tp">${money(offVal(x))}</div></label>`};
+  const row=(x,side,arr)=>{const c=cardById(x.i);if(!c)return '';return `<label class="trow ofr"><input type="checkbox" data-ofs="${side}|${x.i}|${esc(x.k)}|${x.p||0}"${on(arr,x)?' checked':''}><img src="${esc(c.img)}" alt="" loading="lazy"><div style="flex:1;min-width:0"><b>${esc(c.name)}</b>${side==='get'&&ofWish.has(x.i)?' 🎯':side==='give'&&ofWant.has(x.i)?' 🎁':''}${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(c.set)} · ${esc(x.k)}${side==='get'&&ofWish.has(x.i)?' · on your wishlist':side==='give'&&ofWant.has(x.i)?' · they want this':''}</div></div><div class="tp">${money(offVal(x))}</div></label>`};
   const ttl=OF.counter?'Counter @'+esc(OF.to)+"'s offer":OF.kind==='request'?'Request a card from @'+esc(OF.to):'Offer a trade to @'+esc(OF.to);
   el.innerHTML=`<button class="chip" id="fvback">← Back</button><h3 style="margin:12px 0 4px">${ttl}</h3>
   <p class="mu" style="margin-top:0">${OF.kind==='request'&&!OF.counter?'Tick the card(s) you would like. Offer something back if you want to.':'Tick what you would get and what you would give.'}</p>
@@ -1908,14 +1912,10 @@ async function fvInbox(my){
   if(my!==FV.rid)return;
   await fvNeed(r.offers.flatMap(o=>o.give.concat(o.get)));if(my!==FV.rid)return;
   OFS.list=r.offers;offApplyDone(r.offers);fvBadge(FVREQ,0);
-  await sgLoad(true);if(my!==FV.rid)return;
   const me=ACC.handle,inc=r.offers.filter(o=>o.to===me&&o.status==='pending'),sent=r.offers.filter(o=>o.from===me&&o.status==='pending'),ag=r.offers.filter(o=>o.status==='accepted'),past=r.offers.filter(o=>!['pending','accepted'].includes(o.status));
   const sec=(t,a)=>a.length?`<h4 class="mh">${t} (${a.length})</h4>${a.map(offerCard).join('')}`:'';
   el.innerHTML=`
-  ${SG.layouts.length?`<h4 class="mh">🧩 Layout suggestions (${SG.layouts.length})</h4><div id="lyl">${SG.layouts.map(lyCard).join('')}</div>`:''}
-  ${SG.sugg.length?`<h4 class="mh">💡 Suggestions for your binders (${SG.sugg.length})</h4><div id="sgl">${SG.sugg.map(sgCard).join('')}</div>`:''}
-  ${r.offers.length?sec('Waiting for your reply',inc)+sec('Agreed',ag)+sec('Sent, waiting',sent)+(past.length?`<details class="fold"><summary>Past <span class="mu">(${past.length})</span></summary><div class="foldbody">${past.map(offerCard).join('')}</div></details>`:''):SG.sugg.length||SG.layouts.length?'':'<p class="mu">Nothing yet. Open a friend\'s profile and tap Make an offer or Request a card.</p>'}`;
-  inboxBar(el,'offers');sgWire($('#sgl'),SG.sugg.slice(),()=>fvRender());lyWire($('#lyl'),SG.layouts.slice(),()=>fvRender());
+  ${r.offers.length?sec('Waiting for your reply',inc)+sec('Agreed',ag)+sec('Sent, waiting',sent)+(past.length?`<details class="fold"><summary>Past <span class="mu">(${past.length})</span></summary><div class="foldbody">${past.map(offerCard).join('')}</div></details>`:''):'<p class="mu">No offers yet. Go to 🔍 Find and tap 🤝 Trade on any friend to start one.</p>'}`;
   el.querySelectorAll('[data-oa]').forEach(b=>b.onclick=async()=>{
     const id=b.dataset.id,act=b.dataset.oa,o=OFS.list.find(x=>x.id===id);if(!o)return;
     const other=o.from===me?o.to:o.from;
@@ -1981,8 +1981,8 @@ async function msgChat(w,soft){
   notifPoll()}
 function inboxBar(el,active){
   if(!el||el.querySelector('.ibar'))return;
-  const d=document.createElement('div');d.className='seg ibar';d.style.margin='6px 0 10px';
-  d.innerHTML=`<button class="${active==='offers'?'on':''}" data-ia="offers">📬 Offers</button><button class="${active==='msg'?'on':''}" data-ia="msg">💬 Messages</button><button class="${active==='notif'?'on':''}" data-ia="notif">🔔 Alerts</button>`;
+  const d=document.createElement('div');d.className='seg seg2 ibar';d.style.margin='6px 0 10px';
+  d.innerHTML=`<button class="${active==='msg'?'on':''}" data-ia="msg">💬 Messages</button><button class="${active==='notif'?'on':''}" data-ia="notif">🔔 Alerts</button>`;
   el.prepend(d);
   d.querySelectorAll('[data-ia]').forEach(b=>b.onclick=()=>{const k=b.dataset.ia;if(k===active)return;MSG.with='';if(k==='offers'){showTab('friends');fvGo('inbox')}else showTab(k)});tabLabel()}
 async function msgRender(){await msgRender0();if(!MSG.with&&NAV.tab==='msg')inboxBar($('#msgView'),'msg')}
@@ -2024,7 +2024,12 @@ function notifOfferItem(o,me){
   else return null;
   if(lastMsg&&lastMsg.u!==me&&o.unseen&&!/agreed trade/.test(lastMsg.t)){icon='💬';txt=`<b>@${esc(lastMsg.u)}</b> messaged you: “${esc(lastMsg.t.slice(0,60))}”`}
   return {icon,txt,sub:`You give: ${esc(nameList(give))} · You get: ${esc(nameList(get))} · ${ago(o.updated)}`,isNew:o.unseen,pri,go:()=>fvGo('inbox'),tab:'friends'}}
-async function notifRender(){await notifRender0();if(NAV.tab==='notif')inboxBar($('#notifView'),'notif')}
+async function notifRender(){await notifRender0();if(NAV.tab!=='notif')return;
+  try{await sgLoad(true)}catch(e){}const el=$('#notifView');if(!el||NAV.tab!=='notif')return;
+  const old=$('#nsg');if(old)old.remove();
+  if(SG.sugg.length||SG.layouts.length){el.insertAdjacentHTML('afterbegin',`<div id="nsg">${SG.layouts.length?`<h4 class="mh">🧩 Layout suggestions (${SG.layouts.length})</h4><div id="lyl">${SG.layouts.map(lyCard).join('')}</div>`:''}${SG.sugg.length?`<h4 class="mh">💡 Suggestions for your binders (${SG.sugg.length})</h4><div id="sgl">${SG.sugg.map(sgCard).join('')}</div>`:''}</div>`);
+    sgWire($('#sgl'),SG.sugg.slice(),()=>notifRender());lyWire($('#lyl'),SG.layouts.slice(),()=>notifRender())}
+  inboxBar(el,'notif')}
 async function notifRender0(){
   const el=$('#notifView');if(!el)return;
   if(!ACC.handle){el.innerHTML='<h3 style="margin:8px 0">Alerts</h3><div class="panel"><p style="margin:0 0 10px">Sign in on the Friends tab to get friend requests, offers and matches here.</p><button class="btn" id="nogo">Go to Friends</button></div>';$('#nogo').onclick=()=>showTab('friends');return}
