@@ -304,6 +304,8 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 .exc{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0 6px}.exc button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--fg);font:800 11.5px system-ui;cursor:pointer;white-space:nowrap;min-width:0;overflow:hidden}.exc button span{font-size:17px;line-height:1.1}.exc button.on{background:var(--ac);color:var(--onac);border-color:var(--ac)}
 .fy details.match{border:0;background:none}.fy details.match>summary{display:none}.fy details.match>.foldbody{padding:0}
 .ibar button{padding-left:2px;padding-right:2px;white-space:nowrap}
+#frbtn{position:absolute;right:54px;top:12px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ac);background:transparent;font-size:14px;cursor:pointer;z-index:2;padding:0;line-height:1}#frbtn.on{background:var(--ac)}#frbtn .nb{position:absolute;top:-7px;right:-7px;margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}
+.exc{grid-template-columns:repeat(4,1fr)!important}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -322,7 +324,7 @@ function themeApply(t){t=t||themeLoad();var base=THEMES.gold,pr=Object.assign({}
 try{themeApply()}catch(e){}
 </script>
 </head><body>
-<div class="banner"><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><button id="setbtn" aria-label="Settings" title="Settings">⚙️</button><button id="helpbtn" aria-label="How it works" title="How it works">❓</button><button id="msgbtn" aria-label="Inbox" title="Inbox">💬</button><h1>Binder Buddy</h1></div>
+<div class="banner"><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><button id="setbtn" aria-label="Settings" title="Settings">⚙️</button><button id="helpbtn" aria-label="How it works" title="How it works">❓</button><button id="frbtn" aria-label="Friends" title="Friends">👥</button><button id="msgbtn" aria-label="Inbox" title="Inbox">💬</button><h1>Binder Buddy</h1></div>
 <div class="tabs"><button class="tab on" data-tab="binders">📒 Collection</button><button class="tab" data-tab="find">💲 Value</button><button class="tab" data-tab="browse">🌐 Explore</button></div>
 <div id="subsw"></div>
 <div id="findView" hidden>
@@ -731,7 +733,7 @@ function matchMarkSeen(){try{localStorage.setItem('bb_match_seen',JSON.stringify
 document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('match')&&e.target.open){matchMarkSeen();const b=e.target.querySelector('.bell');if(b)b.remove()}},true);
 let FVREQ=0,FVDM=0,FVSUG=0,FVFEED=0;
 function notifCount(){return ACC.handle?FVREQ+FVOFF+FVFEED+matchNew():0}
-function tabLabel(){const n=notifCount()+FVDM,t=document.getElementById('msgbtn');if(t)t.innerHTML='💬'+(n?'<span class="nb hot">'+(n>9?'9+':n)+'</span>':'');document.querySelectorAll('.ibar [data-ia]').forEach(b=>{const k=b.dataset.ia==='msg'?FVDM:b.dataset.ia==='offers'?FVOFF:notifCount()-FVOFF;const sp=b.querySelector('.nb');if(sp)sp.remove();if(k)b.insertAdjacentHTML('beforeend','<span class="nb hot">'+(k>9?'9+':k)+'</span>')})}
+function tabLabel(){const n=notifCount()+FVDM,t=document.getElementById('msgbtn');if(t)t.innerHTML='💬'+(n?'<span class="nb hot">'+(n>9?'9+':n)+'</span>':'');const fr=document.getElementById('frbtn'),fn=ACC.handle?FVREQ:0;if(fr)fr.innerHTML='👥'+(fn?'<span class="nb hot">'+(fn>9?'9+':fn)+'</span>':'');document.querySelectorAll('.ibar [data-ia]').forEach(b=>{const k=b.dataset.ia==='msg'?FVDM:b.dataset.ia==='offers'?FVOFF:notifCount()-FVOFF;const sp=b.querySelector('.nb');if(sp)sp.remove();if(k)b.insertAdjacentHTML('beforeend','<span class="nb hot">'+(k>9?'9+':k)+'</span>')})}
 const owners=a=>[...new Set(a.map(x=>x.o))];
 const ownTxt=a=>{const o=owners(a);return '@'+esc(o[0])+(o.length>1?' +'+(o.length-1):'')};
 function pkMk(r){ // marker on a binder pocket
@@ -776,10 +778,10 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 
 // ================= Browse tab =================
-const BR={chip:'foryou',scope:'all',q:'',d:{},rid:0};
-const EXC=[['foryou','🎯','For you'],['binders','📒','Binders'],['wish','♡','Wishlists'],['trade','🔄','Trades'],['people','👥','People']];
+const BR={chip:'binders',scope:'all',q:'',d:{},rid:0};
+const EXC=[['binders','📒','Binders'],['foryou','🎯','For you'],['wish','♡','Wishlists'],['trade','🔄','Trades']];
 const exChips=()=>`<div class="exc">${EXC.map(([k,ic,l])=>`<button class="${BR.chip===k?'on':''}" data-bc="${k}"><span>${ic}</span>${l}</button>`).join('')}</div>`;
-function exGo(k){BR.chip=k;if(k==='people'){showTab('friends');fvGo('home')}else if(NAV.tab==='browse')brRender();else showTab('browse')}
+function exGo(k){BR.chip=k;if(NAV.tab==='browse')brRender();else showTab('browse')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.exc [data-bc]');if(b)exGo(b.dataset.bc)});
 const brScope=rel=>BR.scope==='all'||(BR.scope==='friends'?rel==='friend':rel!=='friend');
 // ---- Explore binders: full-screen swipe feed, one binder per screen ----
@@ -831,13 +833,23 @@ async function brRender(){
   const body=$('#brbody');
   let tr=null,wn=null,bi=null;
   try{
-    if(BR.chip==='people'){showTab('friends');fvGo('home');return}
     if(BR.chip==='foryou'){
       if(!ACC.handle){body.innerHTML='<div class="panel"><p style="margin:0 0 10px">Sign in to see trades that work for you: friends who have cards you want, and friends who want yours.</p><button class="btn" id="fystart">Create an account</button><button class="btn alt" id="fylogin" style="margin-top:8px">Sign in</button></div>';$('#fystart').onclick=()=>accDlg(()=>brRender());$('#fylogin').onclick=()=>loginDlg(()=>brRender());return}
-      await ftLoad(true);await fvNeed([...FT.items,...FW.items]);if(my!==BR.rid)return;
-      const mc=matchCalc();
-      body.innerHTML=`<div class="fy">${matchPanel()}</div>${mc.have.length+mc.want.length?'':'<p class="mu">Tip: add cards to your ♡ wishlist and your trade list in Collection. When friends have or want them, they show up here.</p>'}`;
-      const d=body.querySelector('details');if(d)d.open=true;return}
+      let pt={owners:[]},pw={wants:[],fr:[]};
+      try{[pt,pw]=await Promise.all([brLoad('trade'),brLoad('wants'),ftLoad(true)])}catch(e){}
+      const frs=new Set(pw.fr||[]),wish=myWishSet(),listed=iListSet();
+      // public (non-friend) matches: they list a card you want, or want a card on your trade list
+      const ph=new Map(),pwm=new Map();
+      for(const o of pt.owners||[])if(o.rel!=='friend'&&!frs.has(o.owner))for(const l of o.lists)for(const x of l.items)if(wish.has(x.i)){if(!ph.has(x.i))ph.set(x.i,[]);ph.get(x.i).push({o:o.owner,k:x.k,p:x.p||0,ln:l.name,rel:o.rel})}
+      for(const x of pw.wants||[]){if(!listed.has(x.i))continue;const o=x.o.filter(h=>!frs.has(h));if(o.length)pwm.set(x.i,{k:x.k,o})}
+      await fvNeed([...FT.items,...FW.items,...[...ph.keys(),...pwm.keys()].map(i=>({i}))]);if(my!==BR.rid)return;
+      const mc=matchCalc(),nf=mc.have.length+mc.want.length;
+      const tl=(i,sub,attr)=>{const c=cardById(i);return c?brTile(c,sub,'',attr,''):''};
+      const H=[...ph.entries()].filter(([i])=>cardById(i)),W=[...pwm.entries()].filter(([i])=>cardById(i));
+      body.innerHTML=`${nf?`<div class="fy">${matchPanel()}</div>`:''}${H.length?`<h4 class="mh">🌐 Others have cards you want (${H.length})</h4>${H.map(([i,a],n)=>tl(i,`${'@'+esc(a[0].o)+(a.length>1?' +'+(a.length-1):'')} · ${esc(a[0].k)}`,`data-fh="${n}"`)).join('')}`:''}${W.length?`<h4 class="mh">🌐 Others want cards on your trade list (${W.length})</h4>${W.map(([i,x],n)=>tl(i,`♡ ${brOwners(x.o)}`,`data-fw="${n}"`)).join('')}`:''}${nf||H.length||W.length?'':'<p class="mu">Nothing yet. Add cards to your ♡ wishlist and your trade list in Collection. When friends or public users have or want them, they show up here.</p>'}`;
+      const d=body.querySelector('details');if(d)d.open=true;
+      body.querySelectorAll('[data-fh]').forEach(b=>b.onclick=()=>{const [i,a]=H[+b.dataset.fh];brCardDlg(cardById(i),a,[],frs)});
+      body.querySelectorAll('[data-fw]').forEach(b=>b.onclick=()=>{const [i,x]=W[+b.dataset.fw];brCardDlg(cardById(i),[],x.o.map(h=>({o:h})),frs)});return}
     if(BR.chip==='binders')bi=await brLoad('binders');
     else if(BR.chip==='trade')tr=await brLoad('trade');
     else if(BR.chip==='wish')wn=await brLoad('wants');
@@ -1031,6 +1043,7 @@ function showTab(t,fromPop){
   if(t==='calc'){T.tab='calc'}else if(t==='trade'&&T.tab==='calc')T.tab='list';
   if(TGRP[t]==='c')NAV.lastC=t;if(TGRP[t]==='v')NAV.lastV=t;
   $('#findView').hidden=t!=='find';$('#binderView').hidden=t!=='binders';$('#tradeView').hidden=t!=='trade'&&t!=='calc';$('#friendsView').hidden=t!=='friends';$('#notifView').hidden=t!=='notif';$('#msgView').hidden=t!=='msg';$('#browseView').hidden=t!=='browse';
+  {const fb=$('#frbtn');if(fb&&t!=='friends')fb.classList.remove('on')}
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',!!(b.dataset.tab===t||(TGRP[t]&&TGRP[b.dataset.tab]===TGRP[t]))));subRender(t);
   if(t==='binders')bRender(true);
   if(t==='trade'||t==='calc')tRender(true);
@@ -1050,7 +1063,7 @@ function subRender(t){const el=$('#subsw');if(!el)return;const g=TGRP[t];
   el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;
     if(k==='list'||k==='wish'){T.tab=k;if(NAV.tab==='trade'){tRender();subRender('trade')}else showTab('trade')}else showTab(k)})}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const d=b.dataset.tab;if(d==='friends'&&NAV.tab==='friends'&&FV.view!=='home'){fvGo('home');return}
-  if(d==='binders'&&TGRP[NAV.tab]!=='c'){showTab(NAV.lastC||'binders');return}if(d==='find'&&TGRP[NAV.tab]!=='v'){showTab(NAV.lastV||'find');return}if(d==='browse'){if(NAV.tab==='friends'&&FV.view!=='home'&&FV.view!=='inbox'){fvGo('home');return}exGo(BR.chip==='people'&&NAV.tab==='friends'&&FV.view==='home'?'foryou':BR.chip);return}showTab(d)});
+  if(d==='binders'&&TGRP[NAV.tab]!=='c'){showTab(NAV.lastC||'binders');return}if(d==='find'&&TGRP[NAV.tab]!=='v'){showTab(NAV.lastV||'find');return}if(d==='browse'){exGo(BR.chip);return}showTab(d)});
 $('#msgbtn').onclick=()=>{if(NAV.tab==='msg'&&MSG.with){MSG.with='';msgRender();return}showTab(!FVDM&&notifCount()?'notif':'msg')};
 
 async function bEnsureData(){
@@ -1748,7 +1761,7 @@ function bVisDlg(b){
 function fvBack(){if(FV.view==='offer'&&OF.back&&OF.back.view&&OF.back.view!=='offer'&&OF.back.view!=='inbox'){fvGo(OF.back.view,OF.back.args||{});return}if(FV.view==='binder'&&FV.via==='br'){FV.via='';showTab('browse');return}if(FV.view==='binder')fvGo(FV.from==='browse'?'browse':'profile',FV.from==='browse'?{}:{handle:FV.owner});else fvGo('home')}
 function fvGo(view,args,fromPop){const from=FV.view;Object.assign(FV,{view,handle:'',owner:'',id:'',page:0,focus:''},args||{});FV.from=from;if(!fromPop)navPush();fvRender()}
 const fvEl=()=>$('#friendsView');
-function fvRender(){const my=++FV.rid;if(NAV.tab==='friends')document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',FV.view!=='inbox'&&b.dataset.tab==='browse'));({home:fvHome,profile:fvProfile,binder:fvBinder,browse:fvBrowse,offer:fvOffer,inbox:fvInbox}[FV.view]||fvHome)(my)}
+function fvRender(){const my=++FV.rid;if(NAV.tab==='friends'){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',FV.view!=='inbox'&&FV.view!=='home'&&b.dataset.tab==='browse'));const fb=$('#frbtn');if(fb)fb.classList.toggle('on',FV.view==='home')}else{const fb=$('#frbtn');if(fb)fb.classList.remove('on')}({home:fvHome,profile:fvProfile,binder:fvBinder,browse:fvBrowse,offer:fvOffer,inbox:fvInbox}[FV.view]||fvHome)(my)}
 function fvErr(msg){fvEl().innerHTML=`<button class="chip" id="fvback">← Back</button><p class="mu">${esc(msg)}</p>`;$('#fvback').onclick=fvBack}
 const coverHtml=(a,n)=>`<div class="cov">${(a||[]).slice(0,n||4).map(i=>`<img src="${esc(tcgImg(i))}" loading="lazy" alt="">`).join('')}</div>`;
 
@@ -1769,14 +1782,14 @@ function feedItems(r){
 async function fvHome(my){
   const el=fvEl();
   if(!ACC.handle){
-    el.innerHTML=exChips()+`<div class="panel" style="margin-top:10px"><p style="margin:0 0 10px">Share binders with friends and browse theirs. Create a free account with email or Google.</p><button class="btn" id="fvstart">Create an account</button><button class="btn alt" id="fvlogin" style="margin-top:8px">Sign in</button></div>`;
+    el.innerHTML=`<h3>Friends</h3><div class="panel"><p style="margin:0 0 10px">Share binders with friends and browse theirs. Create a free account with email or Google.</p><button class="btn" id="fvstart">Create an account</button><button class="btn alt" id="fvlogin" style="margin-top:8px">Sign in</button></div>`;
     $('#fvstart').onclick=()=>accDlg(()=>fvRender());$('#fvlogin').onclick=()=>loginDlg(()=>fvRender());return}
   el.innerHTML='<p class="mu">Loading…</p>';
   let m;try{m=await api('me')}catch(e){if(my!==FV.rid)return;el.innerHTML=`<h3>Friends</h3><p class="mu">${esc(e.message)}</p><button class="btn alt" id="facc">Account</button>`;$('#facc').onclick=acctMenu;return}
   if(my!==FV.rid)return;fvBadge(m.incoming.length,m.inbox,m.dm,m.sugg,m.feedMe);
   await ftLoad(true);await fvNeed([...FT.items,...FW.items]);if(my!==FV.rid)return;fvBadge(m.incoming.length,m.inbox,m.dm,m.sugg,m.feedMe);
   const mc=matchCalc();
-  el.innerHTML=exChips()+`<div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><h3 style="margin:0">@${esc(m.handle)}</h3><button class="chip" id="facc">Account</button></div>
+  el.innerHTML=`<div class="row" style="align-items:center;justify-content:space-between;margin-top:4px"><h3 style="margin:0">@${esc(m.handle)}</h3><button class="chip" id="facc">Account</button></div>
   ${m.incoming.length?`<h3>Friend requests</h3>${m.incoming.map(h=>`<div class="frow"><b>@${esc(h)}</b><span><button class="chip on" data-acc="${esc(h)}">Accept</button> <button class="chip" data-dec="${esc(h)}">Decline</button></span></div>`).join('')}`:''}
   <div class="gbox"><div class="row gh2" style="align-items:center;justify-content:space-between"><h3 style="margin:0">Your friends</h3><button class="chip" id="faddtog">＋ Add</button></div><div class="gb">
   ${m.friends.length>=3?'<input id="fsearch" type="text" placeholder="Search friends" autocomplete="off" autocapitalize="none" style="margin:0 0 8px;width:100%">':''}
@@ -2277,8 +2290,8 @@ if(ACC.handle){api('me').then(m=>fvBadge(m.incoming.length,m.inbox,m.dm,m.sugg,m
 const TOUR=[
  {tab:'binders',sel:'#subsw',alt:'.tab[data-tab="binders"]',t:'📒 Collection',d:'Everything you own or want. Switch between your binders, your trade list and your wishlist at the top. Tap an empty pocket to add a card by name or photo.'},
  {tab:'find',sel:'#subsw',alt:'.tab[data-tab="find"]',t:'💲 Value',d:'Price check: scan or type any card to see its price and cards worth about the same. Trade calc: add up both sides when you are swapping in person.'},
- {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Everyone else: 🎯 For you shows trades that work for you, then browse binders, wishlists and trade lists, and find friends in 👥 People.'},
- {tab:'binders',sel:'#msgbtn',t:'💬 Inbox and ⚙️ Settings',d:'💬 holds your offers, messages and alerts. ⚙️ has colors and your account, and ❓ replays this tour.'}
+ {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Browse binders, wishlists and trade lists from friends and public users. 🎯 For you shows trades that work for you.'},
+ {tab:'binders',sel:'#msgbtn',t:'👥 Friends, 💬 Inbox, ⚙️ Settings',d:'👥 is your friends list and requests. 💬 holds your offers, messages and alerts. ⚙️ has colors and your account, and ❓ replays this tour.'}
 ];
 const CH={i:0,from:'',on:false};
 const cSleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -2323,6 +2336,7 @@ function settingsDlg(){
   $('#s2').onclick=()=>{closeModal();setTimeout(helpDlg,350)};
   $('#s3').onclick=()=>{closeModal();setTimeout(()=>{if(ACC.handle)acctMenu();else showTab('friends')},350)}}
 $('#setbtn').onclick=settingsDlg;$('#helpbtn').onclick=()=>helpDlg();
+$('#frbtn').onclick=()=>{if(NAV.tab==='friends'&&FV.view==='home')return;showTab('friends');fvGo('home')};
 function linkBase(){return location.origin+location.pathname}
 async function shareUrl(url,title){
   try{if(navigator.share){await navigator.share({url,title});return}}catch(e){if(e&&e.name==='AbortError')return}
