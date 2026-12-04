@@ -172,7 +172,8 @@ details.fold>summary::after{content:'▾';color:var(--mu)}
 #setbtn::after,#helpbtn::after,#frbtn::after,#msgbtn::after{content:attr(data-l);position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:700;color:var(--mu);white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 .tabs.t4 .tab{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px!important;padding:6px 0!important;line-height:1.1;position:relative}.tabs.t4 .tab i{font-style:normal;font-size:17px;line-height:1}.tabs.t4 .tab .nb{position:absolute;top:2px;right:6px}
 .addrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.addrow .chip{flex:1 1 auto;justify-content:center;text-align:center}
-.cams.c3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}.cams.c3 .btn{margin:0;padding-left:6px;padding-right:6px;white-space:nowrap}#bsrch.on{border-color:var(--ac);color:var(--ac)}
+.cams.c3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}.cams.c3 .btn{margin:0;padding-left:6px;padding-right:6px;white-space:nowrap}.srow{display:flex;gap:8px;margin:10px 0 4px;align-items:center}.srow .chip{margin:0;padding:8px 12px;font-size:14px;cursor:pointer}.srow #bgo{flex:1;justify-content:center}#fopt{margin-top:6px}#fopt .foldbody{padding:0}
+#bsrch.on{border-color:var(--ac);color:var(--ac)}
 #scanfab{flex:0 0 58px;width:58px;height:58px;margin:-24px 2px 0;border-radius:50%;border:3px solid var(--bg);background:var(--ac);color:var(--onac);font-size:24px;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;align-self:flex-start}
 #scanfab:active{transform:scale(.94)}
 #undo{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:60;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:12px;background:var(--surf);border:1px solid var(--line);box-shadow:var(--shadow);transform:translateY(140%);opacity:0;transition:all .22s ease;pointer-events:none}
@@ -368,9 +369,9 @@ try{themeApply()}catch(e){}
 <div class="seclbl" style="margin-top:6px">Search by name</div>
 <div class="row"><input id="name" type="text" placeholder="Card name"><input id="num" type="text" placeholder="e.g. 4/102"></div>
 <button class="btn" id="go">Find price &amp; alternatives</button>
-<details class="fold" id="fopt"><summary>⚙ Options &amp; filters <span class="mu">language, price range, browse</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
-<div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div><button class="btn alt" id="bgo" style="margin-top:10px">🔎 Browse cards by filters <span class="mu" style="font-weight:500">set, rarity, type, price</span></button></div></details>
-<label class="btn alt" for="file2" style="margin-top:10px">🖼️ Scan a photo you already took</label>
+<div class="srow"><button class="chip" id="bgo">🔎 Browse all cards</button><label class="chip" for="file2">🖼️ Photo</label><button class="chip" id="soptb" aria-label="Search settings">⚙</button></div>
+<div id="fopt" hidden><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
+<div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div></div></div>
 <div id="srecent"></div>
 </div>
 <p class="mu" id="status"></p>
@@ -662,6 +663,9 @@ function recentDraw(){const el=$('#srecent');if(!el)return;const L=recentGet().m
   el.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const c=L[+b.dataset.rc];S.list=[c];pick(c)})}
 function pick(c){S.f={};S.card=c;S.v=c.vk[0];if(S.list.length>1&&!(history.state&&history.state.pick))try{history.pushState({tab:'find',pick:1},'')}catch(e){}render()}
 
+$('#soptb').onclick=()=>{const f=$('#fopt');f.hidden=!f.hidden;soptMark()};
+function soptMark(){const b=$('#soptb');if(!b)return;const lang=document.querySelector('#sopts .chip.on[data-lang]'),rg=$('#range');b.classList.toggle('on',!$('#fopt').hidden||(lang&&lang.dataset.lang!=='en')||(rg&&rg.value!=='5'))}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#sopts'))setTimeout(soptMark,50)});
 function sOptsHome(){const o=$('#sopts'),h=$('#fopt .foldbody');if(o&&h&&!h.contains(o))h.appendChild(o)}
 function sOptsToFilters(){const o=$('#sopts'),fd=$('#fbar .fbar');if(o&&fd&&!fd.contains(o)){const g=fd.querySelector('.fgrid');fd.insertBefore(o,g||null)}}
 function sCollapse(label){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;const was=f.hidden;f.hidden=true;b.hidden=false;$('#sbarl').textContent=label;if(!was)window.scrollTo(0,0)}
