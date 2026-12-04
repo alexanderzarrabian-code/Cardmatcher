@@ -348,20 +348,18 @@ try{themeApply()}catch(e){}
 <input id="file" class="pick" type="file" accept="image/*" capture="environment">
 <label class="btn alt" for="file2">🖼️ Library</label></div>
 <input id="file2" class="pick" type="file" accept="image/*">
-<div class="seclbl">Or search</div>
-<div class="pkq"><input id="name" type="text" placeholder="Pokémon name (add 4/102)" enterkeyhint="search" autocomplete="off"><button class="chip" id="sgo2" aria-label="Search">🔎</button></div>
-<input id="num" type="hidden"><button id="go" hidden></button>
-<div class="langrow"><span class="mu">Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
-<div id="ssug"></div>
-<div id="sadv">
-<details class="fold" id="fopt" open hidden><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
+<div class="seclbl">Or search by name</div>
+<div class="row"><input id="name" type="text" placeholder="Card name"><input id="num" type="text" placeholder="e.g. 4/102"></div>
+<button class="btn alt" id="go">Find price &amp; alternatives</button>
+<details class="fold" id="fopt"><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
 <div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div></div></details>
-<div class="panel" id="browse" style="margin-top:10px"><h4 style="margin:0 0 4px">💲 Browse by price</h4>
-<p class="mu" style="margin:0 0 4px" id="bhint"></p>
+<div class="seclbl">Or browse</div>
+<details class="mu" id="browse" style="margin-top:0"><summary class="bsum">🔎 Search by filters <span class="mu">set, rarity, type, price</span></summary>
+<p class="mu" style="margin:8px 0 0">Leave the price boxes blank to see every card, then tap ⚙ Filters on the results to narrow by set, rarity or type.</p>
 <div class="row" style="margin-top:8px"><input id="bmin" type="number" inputmode="decimal" placeholder="Min $"><input id="bmax" type="number" inputmode="decimal" placeholder="Max $"></div>
+<div class="row"><input id="bname" type="text" placeholder="Pokémon name (optional)"></div>
 <div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip on" data-bs="hi">Price ↓</button><button class="chip" data-bs="lo">Price ↑</button><label style="margin-left:6px"><input type="checkbox" id="binc"> include uncertain</label></div>
-<button class="btn alt" id="bgo">Show cards</button></div>
-</div>
+<button class="btn alt" id="bgo">Show cards</button></details>
 <div id="srecent"></div>
 </div>
 <p class="mu" id="status"></p>
@@ -425,7 +423,6 @@ async function setLang(l){
   try{await loadData();if(needJP())await loadJP();status('')}
   catch(e){S.lang=prev;document.querySelectorAll('.chip[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===prev));status(e.message);return e.message}
   if(S.card){S.alts=[];findAlts();draw()}
-  if(typeof sugDraw==='function'&&$('#ssug')&&$('#ssug').innerHTML)sugDraw();
   return ''}
 document.querySelectorAll('.chip[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 const asOf=()=>DATA.updated?new Date(DATA.updated).toLocaleDateString():'unknown';
@@ -531,7 +528,7 @@ $('#bgo').onclick=async()=>{
 function browseRun(){
   S.card=null;
   const lo=parseFloat($('#bmin').value)||0,hiRaw=parseFloat($('#bmax').value),hi=isNaN(hiRaw)?Infinity:hiRaw,inc=$('#binc').checked;
-  const words=splitQ()[0].toLowerCase().replace(/[^a-z0-9é' ]/g,' ').split(/\s+/).filter(Boolean);
+  const words=$('#bname').value.toLowerCase().replace(/[^a-z0-9é' ]/g,' ').split(/\s+/).filter(Boolean);
   const items=[];
   for(const c of activeCards()){
     if(!words.every(w=>c.hay.includes(w)))continue;
@@ -615,22 +612,9 @@ function search(nameText,numText,setCode,pool){
   list.sort((a,b)=>(a.hay.length-b.hay.length)||((b.d||'').localeCompare(a.d||'')));
   return list}
 
-// One search box: a trailing number like 4/102 or 161 is read as the card number
-function splitQ(){let n=$('#name').value.trim(),nn=$('#num').value.trim();if(!nn){const m=n.match(/^(.*?)\s*#?([A-Za-z]{0,4}\d+(?:\/[A-Za-z]{0,4}\d+)?)$/);if(m&&m[1]){n=m[1].trim();nn=m[2]}else if(m&&/\//.test(m[2])){n='';nn=m[2]}}return [n,nn]}
-let SUGT=null;
-function sugDraw(){const el=$('#ssug');if(!el)return;const [n,nn]=splitQ();if(n.length<2&&!nn){el.innerHTML='';return}
-  if(!DATA.cards.length){loadData().then(sugDraw).catch(()=>{});return}
-  const ALL=search(n,nn,''),L=ALL.slice(0,100);
-  el.innerHTML=L.length?`<div class="sghd"><b>${ALL.length} match${ALL.length===1?'':'es'}</b><span class="mu">${ALL.length>1?'scroll the list, tap your card':'tap your card'}</span></div><div class="sgbox">`+L.map((c,k)=>{const m=c.vk.map(x=>c.v[x][0]).filter(v=>v>0);return `<button class="tl" data-sug="${k}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:4px 8px;margin:6px 0 0"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:32px;flex:0 0 32px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><b class="tp">${m.length?money(Math.max(...m)):'—'}</b></button>`}).join('')+(ALL.length>L.length?`<p class="mu" style="margin:8px 4px">Showing the first 100. Add a number (like 25 or 4/102) to narrow it down.</p>`:'')+'</div>':'<p class="mu" style="margin:6px 2px">No cards found. Check the spelling, or try just the Pokémon name.</p>';
-  el.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{const c=L[+b.dataset.sug];el.innerHTML='';S.list=L;pick(c)})}
-$('#name').addEventListener('input',()=>{$('#num').value='';clearTimeout(SUGT);SUGT=setTimeout(sugDraw,250)});
-$('#name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ssug').innerHTML='';$('#go').click()}});
-$('#sgo2').onclick=()=>{$('#ssug').innerHTML='';$('#go').click()};
-function bLabel(){const n=splitQ()[0],lo=$('#bmin').value,hi=$('#bmax').value;const pr=lo&&hi?' from $'+lo+' to $'+hi:lo?' over $'+lo:hi?' under $'+hi:'';$('#bgo').textContent=(n?'Show '+n+' cards':'Show all cards')+pr;$('#bhint').innerHTML=n?'Uses the name in the search box above. Clear it to browse every card.':'Type a name in the search box above to only see that Pokémon, or leave it blank for every card.'}
-['#name','#bmin','#bmax'].forEach(x=>$(x).addEventListener('input',bLabel));bLabel();
 
 $('#go').onclick=async()=>{
-  const [n,nn]=splitQ();
+  const n=$('#name').value.trim(),nn=$('#num').value.trim();
   if(!n&&!nn){status('Enter a name or number.');return}
   try{
     await loadData();if(needJP())await loadJP();status('');
