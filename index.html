@@ -1607,10 +1607,9 @@ $('#tradeView').addEventListener('click',async e=>{
   else if(act==='addmine')tPick((c,k)=>{T.mine.push({i:c.i,k});tSave();tRender()});
   else if(act==='cscan'){T.scanTo=el.dataset.to;modal(`<h3>📷 Scan ${T.scanTo==='theirs'?'their':'your'} card</h3><label class="btn mbtn" for="cfile" id="cs1">📷 Take photo</label><label class="btn alt mbtn" for="cfile2" id="cs2" style="margin-top:8px">🖼️ From photos</label><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);$('#no').onclick=()=>closeModal();for(const id of ['#cs1','#cs2'])$(id).addEventListener('click',()=>setTimeout(closeModal,400))}
   else if(act==='addgive')tGivePick();
-  else if(act==='tadd2'){const to=el.dataset.to;T.scanTo=to;modal(`<h3>${to==='give'?'Add what you give':'Add what they give'}</h3><label class="btn mbtn" for="cfile" id="cs1">📷 Scan a card</label><button class="btn alt mbtn" id="csm" style="margin-top:8px">📸 Several cards in one photo</button><label class="btn alt mbtn" for="cfile2" id="cs2" style="margin-top:8px">🖼️ From photos</label>${to==='give'?'<button class="btn alt mbtn" id="cs3" style="margin-top:8px">📋 Pick from my trade list</button>':''}<button class="btn alt mbtn" id="cs4" style="margin-top:8px">🔎 Search by name</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
-    $('#no').onclick=()=>closeModal();for(const id of ['#cs1','#cs2'])$(id).addEventListener('click',()=>setTimeout(closeModal,400));
+  else if(act==='tadd2'){const to=el.dataset.to;T.scanTo=to;modal(`<h3>${to==='give'?'Add what you give':'Add what they give'}</h3><label class="btn mbtn" for="mfa" id="cs1">📷 Scan cards <span style="font-weight:500;opacity:.75">1 to 9 per photo</span></label><label class="btn alt mbtn" for="mfb" id="cs2" style="margin-top:8px">🖼️ From photos</label><input id="mfa" class="pick" type="file" accept="image/*" capture="environment"><input id="mfb" class="pick" type="file" accept="image/*" multiple><p class="mu" style="font-size:12.5px;margin:6px 2px 0">Several cards? Lay them flat in rows of 3, fronts up.</p>${to==='give'?'<button class="btn alt mbtn" id="cs3" style="margin-top:8px">📋 Pick from my trade list</button>':''}<button class="btn alt mbtn" id="cs4" style="margin-top:8px">🔎 Search by name</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
+    $('#no').onclick=()=>closeModal();for(const id of ['#mfa','#mfb']){const f=$(id);f.onchange=()=>{const fs=[...f.files];f.value='';if(fs.length)tMultiScan(to,fs)}}
     if($('#cs3'))$('#cs3').onclick=()=>{closeModal();setTimeout(tGivePick,350)};
-    $('#csm').onclick=()=>tMultiMenu(to);
     $('#cs4').onclick=()=>{closeModal();setTimeout(()=>tPick((c,k)=>{T[to].push({i:c.i,k});tSave();tRender()}),350)}}
   else if(act==='tthumb'){const side=el.dataset.side,n=+el.dataset.i,x=T[side][n],c=x&&cardById(x.i);if(!c)return;
     modal(`<div style="text-align:center"><img src="${esc(c.img)}" alt="" style="width:62%;border-radius:10px"></div><h3 style="margin:10px 0 2px">${esc(c.name)}</h3><p class="mu" style="margin:0 0 10px">${esc(c.set)} · #${esc(c.number)} · ${esc(x.k)} · <b>${money(c.v[x.k]?c.v[x.k][0]:0)}</b></p><button class="btn mbtn" id="ttrm" style="background:#a84444;color:#fff">Remove</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Close</button>`);
@@ -1636,12 +1635,13 @@ function tMultiMenu(to){
   <button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
   $('#no').onclick=()=>closeModal();
   for(const id of ['#mfile','#mfile2']){const f=$(id);f.onchange=()=>{const file=f.files[0];f.value='';if(file)tMultiScan(to,file)}}}
-async function tMultiScan(to,file){
-  modal(`<h3>Reading your cards…</h3><p class="mu">This takes a few seconds.</p>`);
-  let cards;
-  try{const img=await loadImg(file);const r=await claudeRead(img,{page:true,cols:3,rows:3});
-    cards=(Array.isArray(r.cards)?r.cards:[]).filter(c=>!c.empty&&(c.name||c.name_english||c.number));
-    if(!cards.length)throw new Error('I could not find any cards in that photo');
+async function tMultiScan(to,files){
+  files=Array.isArray(files)?files:[files];
+  modal(`<h3>Reading your cards…</h3><p class="mu">This takes a few seconds${files.length>1?' per photo':''}.</p>`);
+  let cards=[];
+  try{for(const file of files){const img=await loadImg(file);const r=await claudeRead(img,{page:true,cols:3,rows:3});
+      cards.push(...(Array.isArray(r.cards)?r.cards:[]).filter(c=>!c.empty&&(c.name||c.name_english||c.number)))}
+    if(!cards.length)throw new Error(files.length>1?'I could not find any cards in those photos':'I could not find any cards in that photo');
     await loadData();if(cards.some(c=>/japan|chin|korea|other/i.test(String(c.language||''))))try{await loadJP()}catch(e){}
   }catch(err){modal(`<h3>Couldn't read the cards</h3><p class="mu">${esc(err.message||err)}</p><button class="btn" id="no">OK</button>`);$('#no').onclick=()=>closeModal();return}
   const sn=undoSnap();let added=0,look=0;
