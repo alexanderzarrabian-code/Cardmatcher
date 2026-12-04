@@ -2358,7 +2358,7 @@ const TOUR=[
 const pocketsUsed=()=>BD.binders.reduce((n,b)=>n+b.pages.reduce((m,p)=>m+p.filter(Boolean).length,0),0);
 const modalOpen=()=>{const m=$('#modal');return !!m&&getComputedStyle(m).display!=='none'};
 const GUIDES={
- binders:{key:'bb_g_binders',steps:[
+ binders:{key:'bb_g_binders',grp:'c',steps:[
   {skip:()=>BD.binders.length>0,sel:'#bnew',t:'Make your first binder',d:'Tap the button to start a binder. Give it any name and pick a page size.',
    modal:'Type a name, pick a page size, then tap Create.',done:()=>BD.binders.length>0},
   {sel:'#binderView .pk[data-i]:not(.has):not(.ask)',t:'Add a card',d:'Tap an empty pocket.',
@@ -2366,18 +2366,39 @@ const GUIDES={
    enter:g=>{g.n0=pocketsUsed()}},
   {sel:'#binderView .pk.has',t:'Nice, that card is in! 🎉',d:'Tap any card later to move it, put it on your trade list, or remove it. The page value at the top updates as you go.',next:true},
   {sel:'#subsw [data-sw="wish"]',t:'Your wishlist',d:"Cards you're still hunting go here. The app shows you who has them in 🤝 Trade.",next:true}
+ ]},
+ trade:{key:'bb_g_trade',grp:'t',start:()=>navKey('list'),end:c=>{if(c.p0!=null&&T.theirs.length>c.p0){T.theirs.splice(c.p0);tSave();if(NAV.tab==='calc')tRender()}},steps:[
+  {sel:'[data-act="tadd"]',t:'Put a card up for trade',d:'This is your trade list: cards you would swap away. Tap ＋ Add.',
+   modal:'Scan it, or type its name and tap the right one.',enter:c=>{c.m0=T.mine.length},done:c=>T.mine.length>c.m0},
+  {sel:'#subsw [data-sw="tfind"]',t:'Find people to trade with',d:'Tap 🔍 Find.',done:()=>NAV.tab==='tfind'},
+  {sel:'#brbody summary [data-st]',opt:true,t:'Start a trade',d:"Each person shows what they have that you want, and what they want of yours. Tap 🤝 Trade on a friend any time to send an offer.",next:true},
+  {skip:()=>!!document.querySelector('#brbody summary [data-st]'),sel:'#frbtn',t:'Add some friends',d:'Trades show up here once your friends are on the app. Add them with 👥 up top.',next:true},
+  {sel:'#subsw [data-sw="calc"]',t:'Trading in person?',d:'Tap 🧮 Calc.',done:()=>NAV.tab==='calc'},
+  {sel:'[data-act="tadd2"][data-to="theirs"]',t:'Add what they give',d:'Tap ＋ Add under They give and add any card. It is just practice.',
+   modal:'Scan it, or search by name and tap it.',enter:c=>{if(c.p0==null)c.p0=T.theirs.length},done:c=>T.theirs.length>c.p0},
+  {sel:'.tres',t:'Who comes out ahead',d:"This shows if you're ahead or owe. When both sides have cards, ✅ Record trade saves the swap. The practice card goes away when you finish.",next:true}
+ ]},
+ value:{key:'bb_g_value',grp:'v',steps:[
+  {sel:'#name',allow:'#sform,#out',t:'Check what a card is worth',d:'Type a card name (or use 📷 Take photo above), then tap Find price & alternatives.',done:()=>!!S.card&&!!document.querySelector('#out .hero')},
+  {sel:'#out .hero',t:'Its price',d:"That's today's market price. Tap the card any time to open it on TCGplayer.",next:true},
+  {sel:'#rfold summary',t:'Cards worth about the same',d:'Handy for trades: these are cards you could swap it for. Use ⚙ Filters to narrow them down.',next:true}
+ ]},
+ explore:{key:'bb_g_explore',grp:'e',steps:[
+  {sel:'#bfeed',opt:true,t:'Browse binders',d:'Swipe up to see the next binder.',enter:c=>{c.f0=BR.fi||0},done:c=>(BR.fi||0)!==c.f0,next:true},
+  {sel:()=>`.bfs[data-fi="${BR.fi||0}"] [data-rx="fire"]`,opt:true,t:'Show some love',d:'Tap 🔥 to react. The owner gets a ping.',done:()=>!!document.querySelector(`.bfs[data-fi="${BR.fi||0}"] [data-rx="fire"].on`),next:true},
+  {sel:()=>`.bfs[data-fi="${BR.fi||0}"] .pk.ask`,opt:true,t:'Suggest a card',d:'Pockets with ❓ are asking for ideas. Tap one any time to suggest what goes there.',next:true}
  ]}
 };
 const G={on:false,g:null,i:0,tm:0,ctx:{},el:null};
-function guideFor(t){const k=grp(t)==='c'&&t==='binders'?'binders':'';return k?GUIDES[k]:null}
-function guideStart(g){if(G.on)guideEnd(false);closeModal();Object.assign(G,{on:true,g,i:-1,ctx:{}});
+function guideFor(t){const g=grp(t);const k=g==='c'?(t==='binders'?'binders':''):g==='t'?'trade':t==='find'?'value':t==='browse'?'explore':'';return k?GUIDES[k]:null}
+function guideStart(g){if(G.on)guideEnd(false);closeModal();Object.assign(G,{on:true,g,i:-1,ctx:{},seen:false});
   let ov=$('#guide');if(!ov){ov=document.createElement('div');ov.id='guide';ov.innerHTML='<div id="ghl"></div><div id="gcard"></div>';document.body.appendChild(ov)}
-  guideStep(0);clearInterval(G.tm);G.tm=setInterval(guideTick,250)}
+  if(g.start)g.start();setTimeout(()=>{if(G.on&&G.g===g)guideStep(0)},g.start?450:0);clearInterval(G.tm);G.tm=setInterval(guideTick,250)}
 function guideStep(i){const st=G.g.steps;
   while(i<st.length&&st[i].skip&&st[i].skip())i++;
-  if(i>=st.length){guideEnd(true);return}
-  G.i=i;const x=st[i];if(x.enter)x.enter(G.ctx);G.el=null;G.scrolled=false;guideDraw()}
-function guideDraw(){const x=G.g.steps[G.i],card=$('#gcard'),hl=$('#ghl');if(!card)return;
+  if(i>=st.length){guideEnd(!!G.seen);return}
+  G.i=i;const x=st[i];if(x.enter)x.enter(G.ctx);G.el=null;G.scrolled=false;G.t0=Date.now();guideDraw()}
+function guideDraw(){if(G.i<0)return;const x=G.g.steps[G.i],card=$('#gcard'),hl=$('#ghl');if(!card)return;
   const inModal=!!x.modal&&modalOpen(),n=G.g.steps.filter(z=>!(z.skip&&z.skip())).length;
   const txt=inModal?x.modal:x.d;
   if(card.dataset.k!==G.i+'|'+inModal){card.dataset.k=G.i+'|'+inModal;
@@ -2385,21 +2406,22 @@ function guideDraw(){const x=G.g.steps[G.i],card=$('#gcard'),hl=$('#ghl');if(!ca
     $('#gskip').onclick=()=>guideEnd(true);if($('#gnext'))$('#gnext').onclick=()=>guideStep(G.i+1)}
   if(inModal){hl.style.display='none';card.classList.add('gm');return}
   card.classList.remove('gm');
-  const el=document.querySelector(x.sel);G.el=el;
+  const el=document.querySelector(typeof x.sel==='function'?x.sel():x.sel);G.el=el;if(el)G.seen=true;
   if(!el){hl.style.display='none';card.style.top='auto';card.style.bottom='90px';return}
   if(!G.scrolled){G.scrolled=true;try{if(!el.closest('.tabs')&&!el.closest('.banner')&&!el.closest('#subsw'))el.scrollIntoView({block:'center'})}catch(e){}}
   const r=el.getBoundingClientRect();
   Object.assign(hl.style,{display:'block',left:(r.left-6)+'px',top:(r.top-6)+'px',width:(r.width+12)+'px',height:(r.height+12)+'px'});
   const low=(r.top+r.height/2)>window.innerHeight*0.5;card.style.top=low?'14px':'auto';card.style.bottom=low?'auto':'90px'}
-function guideTick(){if(!G.on)return;const x=G.g.steps[G.i];
-  if(NAV.tab!=='binders'&&G.g===GUIDES.binders&&!modalOpen()){guideEnd(false);return}
+function guideTick(){if(!G.on||G.i<0)return;const x=G.g.steps[G.i];
+  if(grp(NAV.tab)!==G.g.grp&&!modalOpen()){guideEnd(false);return}
+  if(x.opt&&!G.el&&Date.now()-G.t0>2500&&!document.querySelector(typeof x.sel==='function'?x.sel():x.sel)){guideStep(G.i+1);return}
   if(x.done&&x.done(G.ctx)&&!modalOpen()){guideStep(G.i+1);return}
   guideDraw()}
-function guideEnd(mark){if(!G.g)return;clearInterval(G.tm);const o=$('#guide');if(o)o.remove();if(mark){try{localStorage.setItem(G.g.key,'1');localStorage.setItem('bb_seen','1')}catch(e){}}G.on=false}
+function guideEnd(mark){if(!G.g)return;clearInterval(G.tm);try{if(G.g.end&&G.on)G.g.end(G.ctx)}catch(e){}const o=$('#guide');if(o)o.remove();if(mark){try{localStorage.setItem(G.g.key,'1')}catch(e){}}G.on=false}
 // only the highlighted thing (and any popup it opens) can be tapped during a tour
 document.addEventListener('click',e=>{if(!G.on)return;const t=e.target;
   if(t.closest&&(t.closest('#gcard')||t.closest('#modal')))return;
-  const x=G.g.steps[G.i];if(!x.next&&G.el&&G.el.contains(t))return;
+  if(G.i<0){e.preventDefault();e.stopPropagation();return}const x=G.g.steps[G.i];if(!x.next&&G.el&&G.el.contains(t))return;if(x.allow&&t.closest&&t.closest(x.allow))return;if(x.done&&x.next&&G.el&&G.el.contains(t))return;
   e.preventDefault();e.stopPropagation()},true);
 // starts on its own only for brand-new users; ❓ replays it any time
 function guideAuto(t){const g=guideFor(t);if(!g||G.on||CH.on)return;let done=false;try{done=!!localStorage.getItem(g.key)||!!localStorage.getItem('bb_seen')}catch(e){}if(!done)setTimeout(()=>{if(NAV.tab===t&&!G.on)guideStart(g)},600)}
@@ -2423,7 +2445,7 @@ async function coachShow(i){
   $('#cnext').onclick=()=>{if(last)coachEnd();else coachShow(i+1)};
   if($('#cback'))$('#cback').onclick=()=>coachShow(i-1);
   if($('#cskip'))$('#cskip').onclick=coachEnd}
-function coachEnd(){CH.on=false;CH.one=null;const o=$('#coach');if(o)o.remove();try{localStorage.setItem('bb_seen','1')}catch(e){}if(CH.from&&NAV.tab!==CH.from)showTab(CH.from)}
+function coachEnd(){CH.on=false;CH.one=null;const o=$('#coach');if(o)o.remove();if(CH.from&&NAV.tab!==CH.from)showTab(CH.from)}
 function helpDlg(){closeModal();if(CH.on)return;const g=guideFor(NAV.tab);if(g){guideStart(g);return}
   const t=NAV.tab,i=TOUR.findIndex(x=>grp(x.tab)===grp(t));CH.on=true;CH.from=t;CH.one=i>=0?i:0;coachShow(CH.one)}
 
