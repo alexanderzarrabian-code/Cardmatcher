@@ -172,6 +172,7 @@ details.fold>summary::after{content:'▾';color:var(--mu)}
 #setbtn::after,#helpbtn::after,#frbtn::after,#msgbtn::after{content:attr(data-l);position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:700;color:var(--mu);white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 .tabs.t4 .tab{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px!important;padding:6px 0!important;line-height:1.1;position:relative}.tabs.t4 .tab i{font-style:normal;font-size:17px;line-height:1}.tabs.t4 .tab .nb{position:absolute;top:2px;right:6px}
 .addrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}.addrow .chip{flex:1 1 auto;justify-content:center;text-align:center}
+.cams.c3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}.cams.c3 .btn{margin:0;padding-left:6px;padding-right:6px;white-space:nowrap}#bsrch.on{border-color:var(--ac);color:var(--ac)}
 #scanfab{flex:0 0 58px;width:58px;height:58px;margin:-24px 2px 0;border-radius:50%;border:3px solid var(--bg);background:var(--ac);color:var(--onac);font-size:24px;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;align-self:flex-start}
 #scanfab:active{transform:scale(.94)}
 #undo{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:60;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:12px;background:var(--surf);border:1px solid var(--line);box-shadow:var(--shadow);transform:translateY(140%);opacity:0;transition:all .22s ease;pointer-events:none}
@@ -1254,7 +1255,7 @@ function bPocket(b,i){
 
 async function bPicker(b,i){
   const LS=(b.loose||[]).map((r,n)=>({r,n,c:cardById(r.i)})).filter(x=>x.c).sort((x,y)=>ownVal(y.r)-ownVal(x.r));
-  modal(`<h3>Add a card</h3><button class="chip sm" id="bask" style="margin:0 0 10px">❓ Ask others what goes here</button>${LS.length?`<div class="mu" style="font-weight:700;margin:2px 0 4px">📦 From Unsorted (${LS.length})</div><div class="urow">${LS.map(x=>`<button class="ut" data-ul="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${m0(ownVal(x.r))}</span></button>`).join('')}</div><div class="mu" style="font-weight:700;margin:10px 0 4px">Or add a new card</div>`:''}<div class="cams"><label class="btn" for="bsc">📷 Scan card</label><label class="btn alt" for="bsc2">🖼️ Photo</label></div><input id="bsc" class="pick" type="file" accept="image/*" capture="environment"><input id="bsc2" class="pick" type="file" accept="image/*"><div class="pkq"><input id="bq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)"><button class="chip" id="bpfb" aria-label="Filters">⚙</button></div><div id="bpf" class="fbarx" hidden></div><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="bwish"> Add as wishlist (I don't own it yet)</label><p class="mu" id="bpmsg">Loading cards…</p><div id="bpres" class="pscrl"></div><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
+  modal(`<div class="row" style="align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;flex-wrap:nowrap"><h3 style="margin:0">Add a card</h3><button class="chip sm" id="bask">❓ Ask others</button></div>${LS.length?`<div class="mu" style="font-weight:700;margin:2px 0 4px">📦 From Unsorted (${LS.length})</div><div class="urow">${LS.map(x=>`<button class="ut" data-ul="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${m0(ownVal(x.r))}</span></button>`).join('')}</div><div class="mu" style="font-weight:700;margin:10px 0 4px">Or add a new card</div>`:''}<div class="cams c3"><label class="btn" for="bsc">📷 Scan</label><label class="btn alt" for="bsc2">🖼️ Photo</label><button class="btn alt" id="bsrch">🔎 Search</button></div><input id="bsc" class="pick" type="file" accept="image/*" capture="environment"><input id="bsc2" class="pick" type="file" accept="image/*"><label class="mu" style="display:block;margin:8px 2px 4px"><input type="checkbox" id="bwish"> Add as wishlist (I don't own it yet)</label><div id="bsbox" hidden><div class="pkq"><input id="bq" type="text" placeholder="Pokémon name (add a number like 4/102)"><button class="chip" id="bpfb" aria-label="Search settings">⚙</button></div><div id="bplang" class="row mu" style="align-items:center;flex-wrap:wrap;margin:6px 0 0" hidden>Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><div id="bpf" class="fbarx" hidden></div><p class="mu" id="bpmsg"></p><div id="bpres" class="pscrl"></div></div><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
   $('#no').onclick=()=>closeModal();
   for(const id of ['#bsc','#bsc2']){const f=$(id);f.onchange=()=>{const file=f.files[0];f.value='';if(file)bScanPocket(b,i,file)}}
   $('#bwish').checked=BD.wish;$('#bwish').onchange=e=>{BD.wish=e.target.checked};
@@ -1262,14 +1263,15 @@ async function bPicker(b,i){
   document.querySelectorAll('#modal [data-ul]').forEach(el=>el.onclick=()=>{const r=b.loose[+el.dataset.ul];b.loose.splice(+el.dataset.ul,1);b.pages[BD.page][i]=r;bSave();closeModal();bRender();toast('Placed in your binder')});
   let pl='en',list=[],t=null,shown=40;
   try{await loadData()}catch(e){$('#bpmsg').textContent=e.message;return}
-  const PF={};pfWire('#bpfb','#bpf',PF);
+  const PF={};pfWire('#bpfb','#bpf',PF);$('#bpfb').addEventListener('click',()=>{$('#bplang').hidden=$('#bpf').hidden});
+  $('#bsrch').onclick=()=>{const bx=$('#bsbox');bx.hidden=!bx.hidden;$('#bsrch').classList.toggle('on',!bx.hidden);if(!bx.hidden)setTimeout(()=>$('#bq').focus(),30)};
   const run=(keep)=>{if(!keep)shown=40;
     const toks=$('#bq').value.toLowerCase().replace(/[^a-z0-9é'\/ ]/g,' ').split(/\s+/).filter(Boolean);
     const src=pl==='jp'?DATA.jp:pl==='both'?DATA.cards.concat(DATA.jp):DATA.cards;
     const base=toks.length?src.filter(c=>toks.every(w=>/\d/.test(w)?(c.number||'').toLowerCase().replace(/^0+(?=\d)/,'').includes(w.replace(/^0+(?=\d)/,'')):c.hay.includes(w))):src;
     const items=base.map(c=>({c,k:c.vk[0]}));fRender($('#bpf'),PF,items,()=>run());pfCount('#bpfb',PF);
     const act=fCount(PF)>0;
-    if(!toks.length&&!act){$('#bpres').innerHTML='';$('#bpmsg').textContent='Type a name, or tap ⚙ for filters.';return}
+    if(!toks.length&&!act){$('#bpres').innerHTML='';$('#bpmsg').textContent='';return}
     list=(act?fApply(items,PF):items).map(x=>x.c);
     list.sort((a,b)=>(a.hay.length-b.hay.length)||((b.d||'').localeCompare(a.d||'')));
     const L=list.slice(0,shown);
@@ -1281,8 +1283,7 @@ async function bPicker(b,i){
   document.querySelectorAll('#modal .chip[data-pl]').forEach(c=>c.onclick=async()=>{
     pl=c.dataset.pl;document.querySelectorAll('#modal .chip[data-pl]').forEach(x=>x.classList.toggle('on',x===c));
     if(pl!=='en'&&!DATA.jp.length){$('#bpmsg').textContent='Loading Japanese prices…';try{await loadJP()}catch(e){$('#bpmsg').textContent=e.message;pl='en';document.querySelectorAll('#modal .chip[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl==='en'));return}}
-    run()});
-  setTimeout(()=>{const q=$('#bq');if(q)q.focus()},50)}
+    run()});}
 
 async function bScanPocket(b,i,file){
   modal(`<h3>Reading card…</h3><p class="mu">Hold on a few seconds.</p>`);
