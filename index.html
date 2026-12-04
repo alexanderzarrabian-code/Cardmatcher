@@ -292,7 +292,7 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 #modal .lyg{max-width:300px;margin:6px auto}#modal .lyg .pk{font-size:14px}.ut.sel,.lyg .pk.sel{outline:3px solid var(--sa);outline-offset:-2px}
 .bfeed{overflow-y:auto;scroll-snap-type:y mandatory;margin:0 -14px;-webkit-overflow-scrolling:touch}.bfs{scroll-snap-align:start;scroll-snap-stop:always;padding:8px 14px;box-sizing:border-box;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
 .bfh{display:flex;align-items:center;gap:10px;margin-bottom:6px}.bft{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bfg{margin:4px auto!important;max-width:100%}.bfs .rxbar .row{margin:0!important}.bfs .rxbar p{display:none}
-#subsw{margin:8px 0 2px}#subsw[hidden]{display:none}.seg.seg3{display:flex}.seg.seg3 button{flex:1;white-space:nowrap;padding-left:4px;padding-right:4px}
+#subsw{margin:8px 0 2px}#subsw[hidden]{display:none}.seg.seg3,.seg.seg2{display:flex}.seg.seg2 button{flex:1}.tabs.t4 .tab{font-size:12px!important;padding:10px 0!important}.seg.seg3 button{flex:1;white-space:nowrap;padding-left:4px;padding-right:4px}
 #helpbtn{position:absolute;left:54px;top:12px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ac);background:transparent;font-size:14px;cursor:pointer;z-index:2;padding:0}
 .banner{position:sticky;top:0;z-index:15}.banner h1{font-size:22px!important;padding:0 84px}
 .pkq{display:flex;gap:8px;align-items:center}.pkq input{flex:1;min-width:0}.pkq .chip{flex:0 0 auto;min-width:44px;justify-content:center}
@@ -338,7 +338,7 @@ try{themeApply()}catch(e){}
 </script>
 </head><body>
 <div class="banner"><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><button id="setbtn" aria-label="Settings" title="Settings">⚙️</button><button id="helpbtn" aria-label="How it works" title="How it works">❓</button><button id="frbtn" aria-label="Friends" title="Friends">👥</button><button id="msgbtn" aria-label="Inbox" title="Inbox">💬</button><h1>Binder Buddy</h1></div>
-<div class="tabs"><button class="tab on" data-tab="binders">📒 Collection</button><button class="tab" data-tab="find">💲 Value</button><button class="tab" data-tab="browse">🌐 Explore</button></div>
+<div class="tabs t4"><button class="tab on" data-tab="binders">📒 Collection</button><button class="tab" data-tab="tfind">🤝 Trade</button><button class="tab" data-tab="find">💲 Value</button><button class="tab" data-tab="browse">🌐 Explore</button></div>
 <div id="subsw"></div>
 <div id="findView" hidden>
 <div id="sbar" hidden><button class="btn alt" id="snew" style="text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="sbarl" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span style="flex:0 0 auto">🔍 New search</span></button></div>
@@ -770,8 +770,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // ================= Browse tab =================
 const BR={chip:'binders',scope:'all',q:'',d:{},rid:0};
 const EXC=[['binders','📒','Binders'],['trade','🤝','Trades']];
-const exChips=()=>`<div class="exc">${EXC.map(([k,ic,l])=>`<button class="${BR.chip===k?'on':''}" data-bc="${k}"><span>${ic}</span>${l}</button>`).join('')}</div>`;
-function exGo(k){BR.chip=k;if(NAV.tab==='browse')brRender();else showTab('browse')}
+const exChips=()=>'';
+function exGo(k){showTab(k==='trade'?'tfind':'browse')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.exc [data-bc]');if(b)exGo(b.dataset.bc)});
 const brScope=rel=>BR.scope==='all'||(BR.scope==='friends'?rel==='friend':rel!=='friend');
 // ---- Explore binders: full-screen swipe feed, one binder per screen ----
@@ -1009,7 +1009,7 @@ function closeModal(fromPop){const m=$('#modal');if(!m||m.style.display!=='block
 
 // back-swipe support: every screen change is a history step
 const NAV={skip:0,tab:'binders'};
-function navSnap(){return {tab:NAV.tab,page:BD.page,cur:BD.cur,fv:NAV.tab==='friends'?{view:FV.view,handle:FV.handle,owner:FV.owner,id:FV.id,page:FV.page}:undefined}}
+function navSnap(){return {tab:NAV.tab,ttab:NAV.tab==='trade'?T.tab:undefined,page:BD.page,cur:BD.cur,fv:NAV.tab==='friends'?{view:FV.view,handle:FV.handle,owner:FV.owner,id:FV.id,page:FV.page}:undefined}}
 function navPush(){try{history.pushState(navSnap(),'')}catch(e){}}
 window.addEventListener('popstate',e=>{
   if(NAV.skip>0){NAV.skip--;return}
@@ -1019,6 +1019,7 @@ window.addEventListener('popstate',e=>{
   BD.sel=null;
   if(st.tab==='friends')Object.assign(FV,{view:'home',handle:'',owner:'',id:'',page:0},st.fv||{});
   if(st.tab==='binders'){if(st.cur&&BD.binders.some(b=>b.id===st.cur))BD.cur=st.cur;BD.page=st.page||0}
+  if(st.tab==='trade'&&st.ttab)T.tab=st.ttab;
   showTab(st.tab||'binders',true);
   if((st.tab||'binders')==='find'&&!st.pick&&S.card&&S.list.length>1)picker()});
 try{history.replaceState({tab:'binders',page:0,cur:null},'')}catch(e){}
@@ -1029,29 +1030,33 @@ function showTab(t,fromPop){
   if(!fromPop&&prevTab==='friends'&&t!=='friends'){FV.view='home';FV.handle='';FV.owner='';FV.id='';FV.focus=''}
   if(!fromPop&&NAV.tab!==t){NAV.tab=t;navPush()}NAV.tab=t;
   if(t==='calc'){T.tab='calc'}else if(t==='trade'&&T.tab==='calc')T.tab='list';
-  if(TGRP[t]==='c')NAV.lastC=t;if(TGRP[t]==='v')NAV.lastV=t;
-  $('#findView').hidden=t!=='find';$('#binderView').hidden=t!=='binders';$('#tradeView').hidden=t!=='trade'&&t!=='calc';$('#friendsView').hidden=t!=='friends';$('#notifView').hidden=t!=='notif';$('#msgView').hidden=t!=='msg';$('#browseView').hidden=t!=='browse';
+  if(t==='tfind')BR.chip='trade';if(t==='browse')BR.chip='binders';
+  {const g=grp(t),k=t==='trade'?(T.tab==='wish'?'wish':'list'):t;if(g==='c')NAV.lastC=k;if(g==='t')NAV.lastT=k}
+  $('#findView').hidden=t!=='find';$('#binderView').hidden=t!=='binders';$('#tradeView').hidden=t!=='trade'&&t!=='calc';$('#friendsView').hidden=t!=='friends';$('#notifView').hidden=t!=='notif';$('#msgView').hidden=t!=='msg';$('#browseView').hidden=t!=='browse'&&t!=='tfind';
   {const fb=$('#frbtn');if(fb&&t!=='friends')fb.classList.remove('on')}
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',!!(b.dataset.tab===t||(TGRP[t]&&TGRP[b.dataset.tab]===TGRP[t]))));subRender(t);
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',!!(b.dataset.tab===t||(grp(t)&&grp(b.dataset.tab)===grp(t)))));subRender(t);
   if(t==='binders')bRender(true);
   if(t==='trade'||t==='calc')tRender(true);
   if(t==='friends')fvRender();
   if(t==='notif')notifRender();
   if(t==='msg')msgRender();
-  if(t==='browse')brRender();
+  if(t==='browse'||t==='tfind')brRender();
   if(t==='find')loadData().then(recentDraw).catch(()=>{});
-  if(t==='find'||t==='trade'||t==='calc'||t==='friends'||t==='binders')ftLoad()}
+  if(t==='find'||t==='trade'||t==='calc'||t==='friends'||t==='binders'||t==='tfind')ftLoad()}
 // Collection (binders, trade list, wishlist) and Value (price check, trade calculator) each have a switch at the top.
-const TGRP={binders:'c',trade:'c',find:'v',calc:'v',browse:'e',friends:'e'};
-function subRender(t){const el=$('#subsw');if(!el)return;const g=TGRP[t];
-  if(!g||g==='e'){el.innerHTML='';el.hidden=true;return}el.hidden=false;
+const TGRP={binders:'c',tfind:'t',calc:'t',find:'v',browse:'e',friends:'e'};
+// the 'trade' view shows either the wishlist (Collection) or the trade list (Trade)
+const grp=t=>t==='trade'?(T.tab==='wish'?'c':'t'):TGRP[t];
+function navKey(k){if(k==='list'||k==='wish'){T.tab=k;T.msg='';if(NAV.tab==='trade'){showTab('trade',true);navPush()}else showTab('trade')}else showTab(k)}
+function subRender(t){const el=$('#subsw');if(!el)return;const g=grp(t);
+  if(g!=='c'&&g!=='t'){el.innerHTML='';el.hidden=true;return}el.hidden=false;
   const wn=new Set(T.wish.map(r=>r.i).concat(binderWishes().map(r=>r.i))).size;
-  const opts=g==='c'?[['binders','📒 Binders',t==='binders'],['list','🔄 Trade list',t==='trade'&&T.tab!=='wish'],['wish',`♡ Wishlist${wn?' ('+wn+')':''}`,t==='trade'&&T.tab==='wish']]:[['find','🔎 Price check',t==='find'],['calc','🧮 Trade calc',t==='calc']];
-  el.innerHTML=`<div class="seg seg3">${opts.map(([k,l,on])=>`<button class="${on?'on':''}" data-sw="${k}">${l}</button>`).join('')}</div>`;
-  el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;
-    if(k==='list'||k==='wish'){T.tab=k;if(NAV.tab==='trade'){tRender();subRender('trade')}else showTab('trade')}else showTab(k)})}
+  const opts=g==='c'?[['binders','📒 Binders',t==='binders'],['wish',`♡ Wishlist${wn?' ('+wn+')':''}`,t==='trade']]
+    :[['tfind','🔍 Find trades',t==='tfind'],['list','🔄 My trade list',t==='trade'],['calc','🧮 Calculator',t==='calc']];
+  el.innerHTML=`<div class="seg ${opts.length===3?'seg3':'seg2'}">${opts.map(([k,l,on])=>`<button class="${on?'on':''}" data-sw="${k}">${l}</button>`).join('')}</div>`;
+  el.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>navKey(b.dataset.sw))}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const d=b.dataset.tab;if(d==='friends'&&NAV.tab==='friends'&&FV.view!=='home'){fvGo('home');return}
-  if(d==='binders'&&TGRP[NAV.tab]!=='c'){showTab(NAV.lastC||'binders');return}if(d==='find'&&TGRP[NAV.tab]!=='v'){showTab(NAV.lastV||'find');return}if(d==='browse'){exGo(BR.chip);return}showTab(d)});
+  if(d==='binders'&&grp(NAV.tab)!=='c'){navKey(NAV.lastC||'binders');return}if(d==='tfind'&&grp(NAV.tab)!=='t'){navKey(NAV.lastT||'tfind');return}showTab(d)});
 $('#msgbtn').onclick=()=>{if(NAV.tab==='msg'&&MSG.with){MSG.with='';msgRender();return}showTab(!FVDM&&notifCount()?'notif':'msg')};
 
 async function bEnsureData(){
@@ -1746,10 +1751,10 @@ function bVisDlg(b){
     if(v!=='private'&&!ACC.handle){accDlg(()=>setTimeout(apply,0));return}
     apply()})}
 
-function fvBack(){if(FV.view==='offer'&&OF.back&&OF.back.view&&OF.back.view!=='offer'&&OF.back.view!=='inbox'){fvGo(OF.back.view,OF.back.args||{});return}if(FV.view==='binder'&&FV.via==='br'){FV.via='';showTab('browse');return}if(FV.view==='binder')fvGo(FV.from==='browse'?'browse':'profile',FV.from==='browse'?{}:{handle:FV.owner});else fvGo('home')}
+function fvBack(){if(FV.view==='offer'&&OF.back&&OF.back.view&&OF.back.view!=='offer'&&OF.back.view!=='inbox'){fvGo(OF.back.view,OF.back.args||{});return}if(FV.view==='binder'&&FV.via==='br'){FV.via='';exGo(BR.chip);return}if(FV.view==='binder')fvGo(FV.from==='browse'?'browse':'profile',FV.from==='browse'?{}:{handle:FV.owner});else fvGo('home')}
 function fvGo(view,args,fromPop){const from=FV.view;Object.assign(FV,{view,handle:'',owner:'',id:'',page:0,focus:''},args||{});FV.from=from;if(!fromPop)navPush();fvRender()}
 const fvEl=()=>$('#friendsView');
-function fvRender(){const my=++FV.rid;if(NAV.tab==='friends'){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',FV.view!=='inbox'&&FV.view!=='home'&&b.dataset.tab==='browse'));const fb=$('#frbtn');if(fb)fb.classList.toggle('on',FV.view==='home')}else{const fb=$('#frbtn');if(fb)fb.classList.remove('on')}({home:fvHome,profile:fvProfile,binder:fvBinder,browse:fvBrowse,offer:fvOffer,inbox:fvInbox}[FV.view]||fvHome)(my)}
+function fvRender(){const my=++FV.rid;if(NAV.tab==='friends'){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',FV.view!=='inbox'&&FV.view!=='home'&&b.dataset.tab===(FV.via==='br'&&BR.chip==='trade'?'tfind':'browse')));const fb=$('#frbtn');if(fb)fb.classList.toggle('on',FV.view==='home')}else{const fb=$('#frbtn');if(fb)fb.classList.remove('on')}({home:fvHome,profile:fvProfile,binder:fvBinder,browse:fvBrowse,offer:fvOffer,inbox:fvInbox}[FV.view]||fvHome)(my)}
 function fvErr(msg){fvEl().innerHTML=`<button class="chip" id="fvback">← Back</button><p class="mu">${esc(msg)}</p>`;$('#fvback').onclick=fvBack}
 const coverHtml=(a,n)=>`<div class="cov">${(a||[]).slice(0,n||4).map(i=>`<img src="${esc(tcgImg(i))}" loading="lazy" alt="">`).join('')}</div>`;
 
@@ -2276,9 +2281,10 @@ if(ACC.handle){api('me').then(m=>fvBadge(m.incoming.length,m.inbox,m.dm,m.sugg,m
 
 // ================= How it works, share links, deep links =================
 const TOUR=[
- {tab:'binders',sel:'#subsw',alt:'.tab[data-tab="binders"]',t:'📒 Collection',d:'Everything you own or want. Switch between your binders, your trade list and your wishlist at the top. Tap an empty pocket to add a card by name or photo.'},
- {tab:'find',sel:'#subsw',alt:'.tab[data-tab="find"]',t:'💲 Value',d:'Price check: scan or type any card to see its price and cards worth about the same. Trade calc: add up both sides when you are swapping in person.'},
- {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Browse binders, cards for trade and cards people want, from friends and public users. Cards that match your lists are pinned at the top.'},
+ {tab:'binders',sel:'#subsw',alt:'.tab[data-tab="binders"]',t:'📒 Collection',d:'Everything you own or want: your binders and your wishlist. Tap an empty pocket to add a card by name or photo.'},
+ {tab:'tfind',sel:'#subsw',alt:'.tab[data-tab="tfind"]',t:'🤝 Trade',d:'Everything about trading in one place. Find trades shows people who have what you want or want what you have. My trade list is what you are offering. Calculator adds up both sides of a swap.'},
+ {tab:'find',sel:'.tab[data-tab="find"]',t:'💲 Value',d:'Price check: scan or type any card to see its price and cards worth about the same.'},
+ {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Swipe through binders from friends and public users. Like them, or suggest what goes in an empty pocket.'},
  {tab:'binders',sel:'#msgbtn',t:'👥 Friends, 💬 Inbox, ⚙️ Settings',d:'👥 is your friends list and requests. 💬 holds your offers, messages and alerts. ⚙️ has colors and your account, and ❓ replays this tour.'}
 ];
 const CH={i:0,from:'',on:false};
