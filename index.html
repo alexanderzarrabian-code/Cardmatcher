@@ -300,6 +300,8 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 .pscrl{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 2px;margin:4px 0}.pscrl:empty{display:none}
 .sgz{background:none;border:0;padding:0;cursor:pointer;color:inherit;text-align:left;display:flex;flex-direction:column;gap:3px;flex:0 0 96px}.lyba .sgz{flex:1;min-width:0}.zh{font-size:11px;color:var(--mu);font-weight:700}
 #modal .zg{margin:6px 0}.zg .pk{cursor:default}.zg .pk.zhl{outline:3px solid var(--sa);outline-offset:-3px;cursor:pointer}.ztag{position:absolute;left:0;right:0;bottom:0;background:var(--sa);color:var(--onsa);font:800 11px system-ui;text-align:center;padding:2px 0}
+.trh{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.trh .fth img{width:22px;border-radius:3px}details.fold.own>summary .trh+*{margin-left:6px}
+.bsl .tline{width:100%;height:18px;margin-top:4px}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -341,6 +343,7 @@ try{themeApply()}catch(e){}
 <div class="row"><input id="bname" type="text" placeholder="Pokémon name (optional)"></div>
 <div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip on" data-bs="hi">Price ↓</button><button class="chip" data-bs="lo">Price ↑</button><label style="margin-left:6px"><input type="checkbox" id="binc"> include uncertain</label></div>
 <button class="btn alt" id="bgo">Show cards</button></details>
+<div id="srecent"></div>
 </div>
 <p class="mu" id="status"></p>
 <details class="mu" id="dbgbox" style="display:none"><summary>What the scanner saw</summary><div id="dbgimg"></div><pre id="dbgtxt" style="white-space:pre-wrap;font-size:12px"></pre></details>
@@ -359,7 +362,7 @@ try{themeApply()}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const status=t=>$('#status').textContent=t||'';
-const money=v=>'$'+v.toFixed(2);
+const money=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const S={f:{},card:null,v:null,alts:[],shown:60,list:[],incl:false,lang:'en',scanSet:'',note:''};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.stpb');if(!b)return;const inp=b.parentElement.querySelector('input');if(!inp)return;
   const v=parseFloat(inp.value)||0,up=+b.dataset.dir>0,min=inp.min===''?0:+inp.min;
@@ -619,15 +622,22 @@ function picker(){
   if($('#pmore'))$('#pmore').onclick=()=>{S.pshow+=80;picker()};
   document.querySelectorAll('#out .chip[data-ps]').forEach(b=>b.onclick=()=>{S.psort=b.dataset.ps;picker()});}
 
+// Recent price checks (last 8), shown under the Price check form
+const RK='bb_recent';const recentGet=()=>{try{return JSON.parse(localStorage.getItem(RK)||'[]')}catch(e){return []}};
+function recentAdd(c){try{localStorage.setItem(RK,JSON.stringify([c.i].concat(recentGet().filter(i=>i!==c.i)).slice(0,8)))}catch(e){}}
+function recentDraw(){const el=$('#srecent');if(!el)return;const L=recentGet().map(cardById).filter(Boolean);
+  el.innerHTML=L.length?`<div class="row" style="justify-content:space-between;align-items:center"><div class="seclbl" style="margin:22px 2px 8px">Recent lookups</div><button class="chip sm" id="rclr">Clear</button></div>${L.map((c,n)=>{const m=c.vk.map(k=>c.v[k][0]).filter(x=>x>0);return `<button class="tl" data-rc="${n}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:4px 8px;margin-bottom:6px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:32px;flex:0 0 32px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><b class="tp">${m.length?money(Math.max(...m)):'—'}</b></button>`}).join('')}`:'';
+  if($('#rclr'))$('#rclr').onclick=()=>{try{localStorage.removeItem(RK)}catch(e){}recentDraw()};
+  el.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const c=L[+b.dataset.rc];S.list=[c];pick(c)})}
 function pick(c){S.f={};S.card=c;S.v=c.vk[0];if(S.list.length>1&&!(history.state&&history.state.pick))try{history.pushState({tab:'find',pick:1},'')}catch(e){}render()}
 
 function sOptsHome(){const o=$('#sopts'),h=$('#fopt .foldbody');if(o&&h&&!h.contains(o))h.appendChild(o)}
 function sOptsToFilters(){const o=$('#sopts'),fd=$('#fbar .fbar');if(o&&fd&&!fd.contains(o)){const g=fd.querySelector('.fgrid');fd.insertBefore(o,g||null)}}
 function sCollapse(label){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;const was=f.hidden;f.hidden=true;b.hidden=false;$('#sbarl').textContent=label;if(!was)window.scrollTo(0,0)}
-function sExpand(){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;f.hidden=false;b.hidden=true;(sOptsHome(),$('#out')).innerHTML='';const st=$('#status');if(st)st.textContent='';window.scrollTo(0,0)}
+function sExpand(){const f=$('#sform'),b=$('#sbar');if(!f||!b)return;f.hidden=false;recentDraw();b.hidden=true;(sOptsHome(),$('#out')).innerHTML='';const st=$('#status');if(st)st.textContent='';window.scrollTo(0,0)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#snew'))sExpand()});
 function render(){
-  const c=S.card,v=c.v[S.v],p=v[0];sCollapse(c.name);
+  const c=S.card,v=c.v[S.v],p=v[0];sCollapse(c.name);recentAdd(c);
   S.budget=p;
   (sOptsHome(),$('#out')).innerHTML=`${S.list.length>1?'<button class="chip" id="back">← Back to matches</button>':''}
   <a class="hero" href="${esc(link(c,S.v))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><img src="${esc(c.img)}" alt=""><div><b>${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)} · ${esc(c.rarity)}</div><div class="price">${money(p)}</div>${shaky(c,S.v)?'<div class="warn">⚠ Price uncertain: market and lowest listing disagree a lot. Check TCGplayer.</div>':''}</div></a>
@@ -811,7 +821,7 @@ async function brRender(){
   const el=$('#browseView'),my=++BR.rid;
   const chips=[['binders','📒 Binders'],['wish','♡ Wishlists'],['trade','🔄 Trades']];
   const ph={cards:'Search a card name',binders:'Search binders or @name',wish:'Search wanted cards',trade:'Search cards for trade'}[BR.chip];
-  el.innerHTML=`<h3 style="margin:8px 0">Explore</h3><div class="row" style="gap:8px;margin-bottom:8px;flex-wrap:nowrap"><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="flex:1;min-width:0"><select id="brscope" aria-label="Who">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<option value="${c[0]}"${BR.scope===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></div><div class="chips" style="margin:0 0 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible">${chips.map(c=>`<button class="chip${BR.chip===c[0]?' on':''}" data-bc="${c[0]}">${c[1]}</button>`).join('')}</div><div id="brbody"><p class="mu">Loading…</p></div>`;
+  el.innerHTML=`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:nowrap"><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="flex:1;min-width:0"><select id="brscope" aria-label="Who">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<option value="${c[0]}"${BR.scope===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></div><div class="chips" style="margin:0 0 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible">${chips.map(c=>`<button class="chip${BR.chip===c[0]?' on':''}" data-bc="${c[0]}">${c[1]}</button>`).join('')}</div><div id="brbody"><p class="mu">Loading…</p></div>`;
   el.querySelectorAll('[data-bc]').forEach(b=>b.onclick=()=>{BR.chip=b.dataset.bc;brRender()});
   $('#brscope').onchange=e=>{BR.scope=e.target.value;brRender()};
   const body=$('#brbody');
@@ -842,13 +852,20 @@ async function brRender(){
     if(BR.chip==='trade'){
       const owners=tr.owners.filter(o=>brScope(o.rel)).map(o=>{const lists=o.lists.map(l=>({...l,items:l.items.filter(x=>cardOk(cardById(x.i)))})).filter(l=>l.items.length);
         const n=lists.reduce((t,l)=>t+l.items.length,0),hits=lists.reduce((t,l)=>t+l.items.filter(x=>wish.has(x.i)).length,0);return {...o,lists,n,hits}}).filter(o=>o.n).sort((a,b)=>b.hits-a.hits||b.n-a.n);
-      body.innerHTML=owners.length?owners.map((o,oi)=>`<details class="fold own"${q||o.hits?' open':''}><summary>@${esc(o.owner)}${o.rel==='friend'?' 👥':''} <span class="mu">· ${o.n} card${o.n===1?'':'s'}${o.hits?' · 🎯 '+o.hits+' you want':''}</span></summary><div class="foldbody">${o.lists.map((l,li)=>`<div class="row mu" style="margin:${li?'8px':'0'} 0 6px;justify-content:space-between;align-items:center"><b>${esc(l.name)}</b>${li?'':`<button class="chip sm" data-bp="${esc(o.owner)}">View profile</button>`}</div>${l.items.map((x,xi)=>{const c=cardById(x.i);if(!c)return '';const m=c.v[x.k]?c.v[x.k][0]:0;return brTile(c,`${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}`,'',`data-bt="${oi}|${li}|${xi}"`,wish.has(x.i)?' 🎯':'')}).join('')}`).join('')}</div></details>`).join(''):brEmpty('No trade lists to show yet. Invite a friend to start swapping.');
+      const ival=x=>{const c=cardById(x.i);return x.p>0?x.p:(c&&c.v[x.k]?c.v[x.k][0]:0)};
+      owners.forEach(o=>{o.tot=o.lists.reduce((t,l)=>t+l.items.reduce((u,x)=>u+ival(x),0),0);o.lists.forEach(l=>l.items=l.items.map((x,k)=>({...x,_k:k})).sort((a,b)=>wish.has(b.i)-wish.has(a.i)||ival(b)-ival(a)))});
+      body.innerHTML=owners.length?owners.map((o,oi)=>`<details class="fold own"${q||o.hits?' open':''}><summary><span class="trh"><span class="fav">${esc(o.owner[0].toUpperCase())}</span><span style="min-width:0;flex:1"><b>@${esc(o.owner)}</b>${o.rel==='friend'?' 👥':''}<span class="mu" style="display:block;font-size:13px">${o.n} card${o.n===1?'':'s'} · ${money(o.tot)}${o.hits?' · 🎯 '+o.hits+' you want':''}</span></span><span class="fth">${o.lists.flatMap(l=>l.items).slice(0,4).map(x=>{const c=cardById(x.i);return c?`<img src="${esc(c.img)}" alt="" loading="lazy">`:''}).join('')}</span></span></summary><div class="foldbody">${o.lists.map((l,li)=>`<div class="row mu" style="margin:${li?'8px':'0'} 0 6px;justify-content:${o.lists.length>1?'space-between':'flex-end'};align-items:center">${o.lists.length>1?`<b>${esc(l.name)}</b>`:''}${li?'':`<button class="chip sm" data-bp="${esc(o.owner)}">View profile</button>`}</div>${l.items.map((x,xi)=>{const c=cardById(x.i);if(!c)return '';const m=c.v[x.k]?c.v[x.k][0]:0;return brTile(c,`${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}`,'',`data-bt="${oi}|${li}|${xi}"`,wish.has(x.i)?' 🎯':'')}).join('')}`).join('')}</div></details>`).join(''):brEmpty('No trade lists to show yet. Invite a friend to start swapping.');
       body.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>brProfile(b.dataset.bp));
       body.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{const [oi,li,xi]=b.dataset.bt.split('|').map(Number),o=owners[oi],x=o.lists[li].items[xi];fvCardMenu(o.owner,x.i,x.k,x.p||0,o.rel)});return}
     if(BR.chip==='wish'){
       const rows=wn.wants.map(x=>({...x,o:x.o.filter(h=>brScope(fr.has(h)?'friend':'none'))})).filter(x=>x.o.length&&cardOk(cardById(x.i))).map(x=>({...x,has:mine.has(x.i)})).sort((a,b)=>(b.has-a.has)||(b.o.length-a.o.length));
-      body.innerHTML=rows.length?rows.slice(0,120).map((x,n)=>{const c=cardById(x.i);return c?brTile(c,`♡ ${brOwners(x.o)}`,'',`data-bw="${n}"`,x.has?' ✅':''):''}).join('')+(rows.length>120?'<p class="mu">Showing the first 120. Search to narrow down.</p>':''):brEmpty('No wishlists to show yet. Invite a friend to start swapping.');
-      body.querySelectorAll('[data-bw]').forEach(b=>b.onclick=()=>{const x=rows[+b.dataset.bw],c=cardById(x.i);brCardDlg(c,[],x.o.map(h=>({o:h})),fr)});return}
+      const own=rows.filter(x=>x.has).length,R=rows.slice(0,120);
+      const wt=(x,n)=>{const c=cardById(x.i);if(!c)return '';const m=c.v[x.k]?c.v[x.k][0]:Math.max(0,...c.vk.map(k=>c.v[k][0]||0));
+        return `<button class="tl" data-bw="${n}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:4px 8px;margin-bottom:6px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:32px;flex:0 0 32px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">♡ ${'@'+esc(x.o[0])+(x.o.length>1?' +'+(x.o.length-1)+' other'+(x.o.length>2?'s':''):'')}</div></div><span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><b class="tp">${m>0?money(m):'—'}</b>${x.has?'<span class="chip sm on" data-wo role="button">Offer</span>':''}</span></button>`};
+      body.innerHTML=rows.length?(own?`<div class="seclbl" style="margin:4px 2px 8px">🔄 On your trade list (${own})</div>`:'')+R.map((x,n)=>(own&&n===own?'<div class="seclbl" style="margin:14px 2px 8px">Others want</div>':'')+wt(x,n)).join('')+(rows.length>120?'<p class="mu">Showing the first 120. Search to narrow down.</p>':''):brEmpty('No wishlists to show yet. Invite a friend to start swapping.');
+      body.querySelectorAll('[data-bw]').forEach(b=>b.onclick=e=>{const x=R[+b.dataset.bw],c=cardById(x.i);
+        if(e.target.closest('[data-wo]')&&x.o.length===1&&fr.has(x.o[0])){offerStart(x.o[0],{give:[{i:x.i,k:x.k}]});return}
+        brCardDlg(c,[],x.o.map(h=>({o:h})),fr)});return}
     // cards
     if(!toks().length){body.innerHTML='<p class="mu">Search a card name to see which friends or public users have it for trade or are looking for it.</p>';return}
     const src=DATA.cards.concat(DATA.jp||[]);
@@ -1011,6 +1028,7 @@ function showTab(t,fromPop){
   if(t==='notif')notifRender();
   if(t==='msg')msgRender();
   if(t==='browse')brRender();
+  if(t==='find')loadData().then(recentDraw).catch(()=>{});
   if(t==='find'||t==='trade'||t==='calc'||t==='friends'||t==='binders')ftLoad()}
 // Collection (binders, trade list, wishlist) and Value (price check, trade calculator) each have a switch at the top.
 const TGRP={binders:'c',trade:'c',find:'v',calc:'v'};
@@ -1065,7 +1083,7 @@ async function bRender0(load){
   const pg=b.pages[BD.page];
   const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0)+looseVal(b),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
   v.innerHTML=`<div class="row" style="align-items:center"><select id="bsel">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="chip" id="bnew" aria-label="New binder">＋</button><button class="chip" id="bmore" aria-label="More">⋯</button></div>
-  ${(()=>{const tp=bTrendParts(b),rx=bRxTxt(b),nl=(b.loose||[]).length;return `<div class="bsm bsm2"><div class="bsl"><div class="big">${money(tv)} ${tp.amt}</div><div class="sub">Page ${m0(pv)}${rx?' · '+rx:''}</div></div><div class="bsr"><button class="chip sm" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button><button class="chip sm" id="bunsort">📦 Unsorted (${nl})</button></div>${tp.line}</div>`})()}
+  ${(()=>{const tp=bTrendParts(b),rx=bRxTxt(b),nl=(b.loose||[]).length;return `<div class="bsm bsm2"><div class="bsl"><div class="big">${money(tv)} ${tp.amt}</div><div class="sub">Page ${m0(pv)}${rx?' · '+rx:''}</div>${tp.line}</div><div class="bsr"><button class="chip sm" id="bvis">${visLabel(b.vis||'private')}${(b.vis&&b.vis!=='private'&&!ACC.handle)?' · sign in':''}</button><button class="chip sm" id="bunsort">📦 Unsorted (${nl})</button></div></div>`})()}
   ${BD.sel?`<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">${BD.sel.u!==undefined?'Placing a card from Unsorted: tap a pocket.':'Moving a card: tap the pocket to move it to.'} <button class="chip" id="bcancel">Cancel</button></p>`:''}
   <div class="bgrid wide" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{
     const c=r&&cardById(r.i);
