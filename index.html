@@ -357,21 +357,19 @@ try{themeApply()}catch(e){}
 </script>
 </head><body>
 <div class="banner"><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><span class="spark">✦</span><button id="setbtn" aria-label="Settings" title="Settings" data-l="Settings">⚙️</button><button id="helpbtn" aria-label="How it works" title="How it works" data-l="Help">❓</button><button id="frbtn" aria-label="Friends" title="Friends" data-l="Friends">👥</button><button id="msgbtn" data-l="Inbox" aria-label="Inbox" title="Inbox">💬</button><h1>Binder Buddy</h1></div>
-<div class="tabs t4"><button class="tab on" data-tab="binders"><i>📒</i>Collection</button><button class="tab" data-tab="tfind"><i>🤝</i>Trade</button><button id="scanfab" aria-label="Scan a card">📷</button><input id="gfile" class="pick" type="file" accept="image/*" capture="environment"><input id="gfile2" class="pick" type="file" accept="image/*"><button class="tab" data-tab="find"><i>💲</i>Value</button><button class="tab" data-tab="browse"><i>🌐</i>Explore</button></div>
+<div class="tabs t4"><button class="tab on" data-tab="binders"><i>📒</i>Collection</button><button class="tab" data-tab="tfind"><i>🤝</i>Trade</button><button id="scanfab" aria-label="Scan a card">📷</button><input id="gfile" class="pick" type="file" accept="image/*" capture="environment"><input id="gfile2" class="pick" type="file" accept="image/*"><button class="tab" data-tab="find"><i>🔎</i>Search</button><button class="tab" data-tab="browse"><i>🌐</i>Explore</button></div>
 <div id="subsw"></div>
 <div id="findView" hidden>
 <div id="sbar" hidden><button class="btn alt" id="snew" style="text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="sbarl" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span style="flex:0 0 auto">🔍 New search</span></button></div>
 <div id="sform">
-<div class="seclbl" style="margin-top:6px">Scan a card</div>
-<div class="cams"><label class="btn" for="file">📷 Take photo</label>
 <input id="file" class="pick" type="file" accept="image/*" capture="environment">
-<label class="btn alt" for="file2">🖼️ Library</label></div>
 <input id="file2" class="pick" type="file" accept="image/*">
-<div class="seclbl">Or search by name</div>
+<div class="seclbl" style="margin-top:6px">Search by name</div>
 <div class="row"><input id="name" type="text" placeholder="Card name"><input id="num" type="text" placeholder="e.g. 4/102"></div>
-<button class="btn alt" id="go">Find price &amp; alternatives</button>
+<button class="btn" id="go">Find price &amp; alternatives</button>
 <details class="fold" id="fopt"><summary>⚙ Options &amp; filters <span class="mu">language, price range, browse</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
 <div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div><button class="btn alt" id="bgo" style="margin-top:10px">🔎 Browse cards by filters <span class="mu" style="font-weight:500">set, rarity, type, price</span></button></div></details>
+<label class="btn alt" for="file2" style="margin-top:10px">🖼️ Scan a photo you already took</label>
 <div id="srecent"></div>
 </div>
 <p class="mu" id="status"></p>
@@ -689,8 +687,7 @@ function render(){
 
 // ---- 📷 Scan from anywhere: scan, then choose where it goes ----
 const FAB={on:false};
-$('#scanfab').onclick=()=>{if(G.on)return;modal(`<h3>📷 Scan a card</h3><label class="btn mbtn" for="gfile" id="gf1">📷 Take photo</label><label class="btn alt mbtn" for="gfile2" id="gf2" style="margin-top:8px">🖼️ From photos</label><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
-  $('#no').onclick=()=>closeModal();for(const id of ['#gf1','#gf2'])$(id).addEventListener('click',()=>setTimeout(closeModal,400))};
+$('#scanfab').onclick=()=>{if(G.on)return;$('#gfile').click()};
 for(const id of ['#gfile','#gfile2'])$(id).onchange=e=>{const fs=e.target.files;if(!fs||!fs[0])return;FAB.on=true;showTab('find');onPick({target:{files:[fs[0]]}}).finally(()=>{e.target.value=''})};
 // add the card you just looked up, then go to where it landed
 function addFromPrice(where){const c=S.card;if(!c)return;const k=S.v,a=c.v[k]?c.v[k][0]:0,sn=undoSnap();
@@ -2376,7 +2373,7 @@ if(ACC.handle){api('me').then(m=>fvBadge(m.incoming.length,m.inbox,m.dm,m.sugg,m
 const TOUR=[
  {tab:'binders',sel:'#subsw',alt:'.tab[data-tab="binders"]',t:'📒 Collection',d:'Everything you own or want: your binders and your wishlist. Tap an empty pocket to add a card by name or photo.'},
  {tab:'tfind',sel:'#subsw',alt:'.tab[data-tab="tfind"]',t:'🤝 Trade',d:'Everything about trading in one place. Find trades shows people who have what you want or want what you have. My trade list is what you are offering. Calculator adds up both sides of a swap.'},
- {tab:'find',sel:'.tab[data-tab="find"]',t:'💲 Value',d:'Price check: scan or type any card to see its price and cards worth about the same.'},
+ {tab:'find',sel:'.tab[data-tab="find"]',t:'🔎 Search',d:'Type any card to see its price and cards worth about the same, or browse by set, rarity and price. For a quick scan, tap 📷 at the bottom.'},
  {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Swipe through binders from friends and public users. Like them, or suggest what goes in an empty pocket.'},
  {tab:'binders',sel:'#msgbtn',t:'👥 Friends, 💬 Inbox, ⚙️ Settings',d:'👥 is your friends list and requests. 💬 holds your offers, messages and alerts. ⚙️ has colors and your account, and ❓ replays this tour.'}
 ];
@@ -2407,7 +2404,7 @@ const GUIDES={
   {sel:'.tres',t:'Who comes out ahead',d:"This shows if you're ahead or owe. When both sides have cards, ✅ Record trade saves the swap. The practice card goes away when you finish.",next:true}
  ]},
  value:{key:'bb_g_value',grp:'v',steps:[
-  {sel:'#name',allow:'#sform,#out',t:'Check what a card is worth',d:'Type a card name (or use 📷 Take photo above), then tap Find price & alternatives.',done:()=>!!S.card&&!!document.querySelector('#out .hero')},
+  {sel:'#name',allow:'#sform,#out',t:'Check what a card is worth',d:'Type a card name, then tap Find price & alternatives. To scan instead, tap 📷 at the bottom any time.',done:()=>!!S.card&&!!document.querySelector('#out .hero')},
   {sel:'#out .hero',t:'Its price',d:"That's today's market price. Tap the card any time to open it on TCGplayer.",next:true},
   {sel:'#rfold summary',t:'Cards worth about the same',d:'Handy for trades: these are cards you could swap it for. Use ⚙ Filters to narrow them down.',next:true}
  ]},
