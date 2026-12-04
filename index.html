@@ -356,15 +356,8 @@ try{themeApply()}catch(e){}
 <div class="seclbl">Or search by name</div>
 <div class="row"><input id="name" type="text" placeholder="Card name"><input id="num" type="text" placeholder="e.g. 4/102"></div>
 <button class="btn alt" id="go">Find price &amp; alternatives</button>
-<details class="fold" id="fopt"><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
-<div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div></div></details>
-<div class="seclbl">Or browse</div>
-<details class="mu" id="browse" style="margin-top:0"><summary class="bsum">🔎 Search by filters <span class="mu">set, rarity, type, price</span></summary>
-<p class="mu" style="margin:8px 0 0">Leave the price boxes blank to see every card, then tap ⚙ Filters on the results to narrow by set, rarity or type.</p>
-<div class="row" style="margin-top:8px"><input id="bmin" type="number" inputmode="decimal" placeholder="Min $"><input id="bmax" type="number" inputmode="decimal" placeholder="Max $"></div>
-<div class="row"><input id="bname" type="text" placeholder="Pokémon name (optional)"></div>
-<div class="row mu" style="align-items:center;flex-wrap:wrap">Sort <button class="chip on" data-bs="hi">Price ↓</button><button class="chip" data-bs="lo">Price ↑</button></div>
-<button class="btn alt" id="bgo">Show cards</button></details>
+<details class="fold" id="fopt"><summary>⚙ Options &amp; filters <span class="mu">language, price range, browse</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
+<div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div><button class="btn alt" id="bgo" style="margin-top:10px">🔎 Browse cards by filters <span class="mu" style="font-weight:500">set, rarity, type, price</span></button></div></details>
 <div id="srecent"></div>
 </div>
 <p class="mu" id="status"></p>
@@ -525,23 +518,20 @@ $('#file').onchange=onPick;$('#file2').onchange=onPick;
 
 
 // ---- Browse by price ----
-const B={items:[],shown:60,sort:'hi',f:{}};
-document.querySelectorAll('.chip[data-bs]').forEach(b=>b.onclick=()=>{B.sort=b.dataset.bs;document.querySelectorAll('.chip[data-bs]').forEach(x=>x.classList.toggle('on',x===b));if(B.items.length)browseRun()});
+const B={items:[],shown:60,sort:'hi',f:{},lo:'',hi:''};
 $('#bgo').onclick=async()=>{
-  B.f={};
+  B.f={};B.lo='';B.hi='';B.sort='hi';
   try{await loadData();if(needJP())await loadJP();status('');browseRun()}catch(err){status(err.message)}};
-function browseRun(){
+function browseRun(keep){
   S.card=null;
-  const lo=parseFloat($('#bmin').value)||0,hiRaw=parseFloat($('#bmax').value),hi=isNaN(hiRaw)?Infinity:hiRaw,inc=true;
-  const words=$('#bname').value.toLowerCase().replace(/[^a-z0-9é' ]/g,' ').split(/\s+/).filter(Boolean);
+  const lo=parseFloat(B.lo)||0,hiRaw=parseFloat(B.hi),hi=isNaN(hiRaw)?Infinity:hiRaw,inc=true;
   const items=[];
   for(const c of activeCards()){
-    if(!words.every(w=>c.hay.includes(w)))continue;
     let best=null;
     for(const k of c.vk){const m=c.v[k][0];if(m>0&&m>=lo&&m<=hi&&(inc||!shaky(c,k))&&(!best||m>best.a))best={c,k,a:m}}
     if(best)items.push(best)}
   items.sort((x,y)=>B.sort==='hi'?y.a-x.a:x.a-y.a);
-  B.items=items;B.shown=60;browseDraw(lo,hi)}
+  B.items=items;B.shown=60;browseDraw(lo,hi,keep&&!!$('#bfbar'))}
 function browseDraw(lo,hi,keep){
   const rng=(lo===0&&hi===Infinity?'at any price':hi===Infinity?'over '+money(lo):lo?money(lo)+' to '+money(hi):'up to '+money(hi));
   const L=ftFirst(fApply(B.items,B.f));
@@ -549,6 +539,11 @@ function browseDraw(lo,hi,keep){
   if(!keep||!$('#bfbar')){(sOptsHome(),$('#out')).innerHTML='<h3 id="bh"></h3><div id="bfbar"></div><div id="bres"></div>'}
   fRender($('#bfbar'),B.f,B.items,()=>{B.shown=60;browseDraw(lo,hi,true)});
   if(!keep&&$('#bfbar .fbar'))$('#bfbar .fbar').open=true;
+  if(!$('#bfbar .bprow')){const g=$('#bfbar .fgrid');if(g){g.insertAdjacentHTML('afterbegin',`<label class="fl bprow">Min $<input id="bmin" type="number" inputmode="decimal" placeholder="Any" value="${esc(B.lo)}"></label><label class="fl">Max $<input id="bmax" type="number" inputmode="decimal" placeholder="Any" value="${esc(B.hi)}"></label>`);
+    g.insertAdjacentHTML('afterend',`<div class="row mu" style="align-items:center;gap:6px;margin:8px 0 2px">Sort <button class="chip${B.sort==='hi'?' on':''}" data-bs="hi">Price ↓</button><button class="chip${B.sort==='lo'?' on':''}" data-bs="lo">Price ↑</button></div>`);
+    let t=null;for(const [id,key] of [['#bmin','lo'],['#bmax','hi']]){const el=$(id);el.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{B[key]=el.value;browseRun(true)},350)}}
+    {const cl=$('#bfbar [data-fclear]');if(cl)cl.addEventListener('click',()=>{B.lo=B.hi='';$('#bmin').value=$('#bmax').value='';setTimeout(()=>browseRun(true),0)})}
+    document.querySelectorAll('#bfbar .chip[data-bs]').forEach(b=>b.onclick=()=>{B.sort=b.dataset.bs;document.querySelectorAll('#bfbar .chip[data-bs]').forEach(x=>x.classList.toggle('on',x===b));browseRun(true)})}}
   $('#bh').textContent=`${L.length}${L.length!==B.items.length?' of '+B.items.length:''} cards ${rng} (Near Mint market price)`;
   $('#bres').innerHTML=`<div class="grid">${L.slice(0,B.shown).map(x=>`<a class="item" target="_blank" rel="noopener" href="${esc(link(x.c,x.k))}"${ftAttr(x.c)}>${ftBadge(x.c)}<img src="${esc(x.c.img)}" loading="lazy" alt=""><b>${esc(x.c.name)}</b><div class="mu">${esc(x.c.set)}${x.c.lang==='jp'?'<span class="lang">JP</span>':''} #${esc(x.c.number)}</div><div class="prow3"><span class="tag">${money(x.a)}</span>${x.c.vk&&x.c.vk.length>1?' <span class="mu pt">'+esc(x.k)+'</span>':''}${shaky(x.c,x.k)?' <span class="warn">⚠</span>':''}<span class="chip sm wl${wlOn(x.c.i)?' on':''}" data-wl="${esc(x.c.i)}|${esc(x.k)}" role="button" aria-label="Wishlist" style="margin-left:auto">${wlOn(x.c.i)?'♥':'♡'}</span></div></a>`).join('')||'<p class="mu">No cards in this range.</p>'}</div>${L.length>B.shown?'<button class="btn" id="bmore" style="margin-top:10px">Show more</button>':''}`;
   if($('#bmore'))$('#bmore').onclick=()=>{B.shown+=60;browseDraw(lo,hi,true)}}
