@@ -1606,9 +1606,10 @@ $('#tradeView').addEventListener('click',async e=>{
   else if(act==='addmine')tPick((c,k)=>{T.mine.push({i:c.i,k});tSave();tRender()});
   else if(act==='cscan'){T.scanTo=el.dataset.to;modal(`<h3>📷 Scan ${T.scanTo==='theirs'?'their':'your'} card</h3><label class="btn mbtn" for="cfile" id="cs1">📷 Take photo</label><label class="btn alt mbtn" for="cfile2" id="cs2" style="margin-top:8px">🖼️ From photos</label><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);$('#no').onclick=()=>closeModal();for(const id of ['#cs1','#cs2'])$(id).addEventListener('click',()=>setTimeout(closeModal,400))}
   else if(act==='addgive')tGivePick();
-  else if(act==='tadd2'){const to=el.dataset.to;T.scanTo=to;modal(`<h3>${to==='give'?'Add what you give':'Add what they give'}</h3><label class="btn mbtn" for="cfile" id="cs1">📷 Scan a card</label><label class="btn alt mbtn" for="cfile2" id="cs2" style="margin-top:8px">🖼️ From photos</label>${to==='give'?'<button class="btn alt mbtn" id="cs3" style="margin-top:8px">📋 Pick from my trade list</button>':''}<button class="btn alt mbtn" id="cs4" style="margin-top:8px">🔎 Search by name</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
+  else if(act==='tadd2'){const to=el.dataset.to;T.scanTo=to;modal(`<h3>${to==='give'?'Add what you give':'Add what they give'}</h3><label class="btn mbtn" for="cfile" id="cs1">📷 Scan a card</label><button class="btn alt mbtn" id="csm" style="margin-top:8px">📸 Several cards in one photo</button><label class="btn alt mbtn" for="cfile2" id="cs2" style="margin-top:8px">🖼️ From photos</label>${to==='give'?'<button class="btn alt mbtn" id="cs3" style="margin-top:8px">📋 Pick from my trade list</button>':''}<button class="btn alt mbtn" id="cs4" style="margin-top:8px">🔎 Search by name</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
     $('#no').onclick=()=>closeModal();for(const id of ['#cs1','#cs2'])$(id).addEventListener('click',()=>setTimeout(closeModal,400));
     if($('#cs3'))$('#cs3').onclick=()=>{closeModal();setTimeout(tGivePick,350)};
+    $('#csm').onclick=()=>tMultiMenu(to);
     $('#cs4').onclick=()=>{closeModal();setTimeout(()=>tPick((c,k)=>{T[to].push({i:c.i,k});tSave();tRender()}),350)}}
   else if(act==='tthumb'){const side=el.dataset.side,n=+el.dataset.i,x=T[side][n],c=x&&cardById(x.i);if(!c)return;
     modal(`<div style="text-align:center"><img src="${esc(c.img)}" alt="" style="width:62%;border-radius:10px"></div><h3 style="margin:10px 0 2px">${esc(c.name)}</h3><p class="mu" style="margin:0 0 10px">${esc(c.set)} · #${esc(c.number)} · ${esc(x.k)} · <b>${money(c.v[x.k]?c.v[x.k][0]:0)}</b></p><button class="btn mbtn" id="ttrm" style="background:#a84444;color:#fff">Remove</button><button class="btn alt mbtn" id="no" style="margin-top:8px">Close</button>`);
@@ -1627,6 +1628,30 @@ $('#tradeView').addEventListener('click',async e=>{
   else if(act==='skip'){T.review=T.review.filter(r=>r.id!==+el.dataset.r);tRender()}
   else if(act==='pair'){const rv=T.review.find(r=>r.id===+el.dataset.r);if(!rv)return;const p=rv.pairs[+el.dataset.p];tTarget(rv.to).push({i:p.c.i,k:p.k});T.review=T.review.filter(r=>r!==rv);tSave();tRender()}
   else if(act==='manual'){const id=+el.dataset.r,rv0=T.review.find(r=>r.id===id);tPick((c,k)=>{tTarget(rv0&&rv0.to).push({i:c.i,k});T.review=T.review.filter(r=>r.id!==id);tSave();tRender()})}});
+function tMultiMenu(to){
+  modal(`<h3>📸 Several cards in one photo</h3><p class="mu">Lay up to 9 cards flat in rows of 3, fronts up, in good light with no glare. Fill the frame with just the cards. I'll add them all to <b>${to==='theirs'?'They give':'You give'}</b>.</p>
+  <div class="cams"><label class="btn" for="mfile">📷 Take photo</label><label class="btn alt" for="mfile2">🖼️ Library</label></div>
+  <input id="mfile" class="pick" type="file" accept="image/*" capture="environment"><input id="mfile2" class="pick" type="file" accept="image/*">
+  <button class="btn alt mbtn" id="no" style="margin-top:8px">Cancel</button>`);
+  $('#no').onclick=()=>closeModal();
+  for(const id of ['#mfile','#mfile2']){const f=$(id);f.onchange=()=>{const file=f.files[0];f.value='';if(file)tMultiScan(to,file)}}}
+async function tMultiScan(to,file){
+  modal(`<h3>Reading your cards…</h3><p class="mu">This takes a few seconds.</p>`);
+  let cards;
+  try{const img=await loadImg(file);const r=await claudeRead(img,{page:true,cols:3,rows:3});
+    cards=(Array.isArray(r.cards)?r.cards:[]).filter(c=>!c.empty&&(c.name||c.name_english||c.number));
+    if(!cards.length)throw new Error('I could not find any cards in that photo');
+    await loadData();if(cards.some(c=>/japan|chin|korea|other/i.test(String(c.language||''))))try{await loadJP()}catch(e){}
+  }catch(err){modal(`<h3>Couldn't read the cards</h3><p class="mu">${esc(err.message||err)}</p><button class="btn" id="no">OK</button>`);$('#no').onclick=()=>closeModal();return}
+  const sn=undoSnap();let added=0,look=0;
+  for(const c of cards){
+    const m=await tMatch(c);if(!m.foreign)m.list=pfNarrow(m.list,c);
+    const label=(c.name_english||c.name||'?')+(c.number?' '+c.number+(c.set_total?'/'+c.set_total:''):'');
+    if(m.list.length===1&&(m.exact||!m.num)&&!m.foreign){const pk=pfPick(m.list[0],c.finish);T[to].push({i:m.list[0].i,k:pk.k});added++}
+    else{let pairs=tPairs(m.list,80);if(!m.foreign&&pairs.length){const f0=pairs[0].c,best=pfPick(f0,c.finish);pairs.sort((x,y)=>(x.c===f0&&x.k===best.k?0:1)-(y.c===f0&&y.k===best.k?0:1))}
+      T.review.push({id:++T.rid,to,label,note:!m.list.length?'No match found. Search by name or skip.':m.foreign?"This language isn't on TCGplayer. Pick a similar card:":'Best guess is first. Which one is it?',pairs:pairs.slice(0,8)});look++}}
+  T.scanTo=to;T.msg=`Read ${cards.length} card${cards.length===1?'':'s'}: ${added} added${look?`, ${look} need a quick look below`:''}.`;
+  tSave();closeModal();tRender();if(added)undoBar(`Added ${added} card${added===1?'':'s'} to ${to==='theirs'?'They give':'You give'}`,sn)}
 function tGivePick(){
   const has=x=>T.give.some(y=>y.i===x.i&&y.k===x.k);
   modal(`<h3>What are you giving?</h3><p class="mu">Tap cards from your trade list.</p><div class="scrl" style="max-height:48vh">${T.mine.length?T.mine.map((x,n)=>{const c=cardById(x.i);if(!c)return '';return `<button class="trow2 gpk${has(x)?' on':''}" data-gp="${n}"><img src="${esc(c.img)}" alt="" loading="lazy"><span style="flex:1;min-width:0;text-align:left"><b>${esc(c.name)}</b><span class="mu" style="display:block;font-size:12px">${esc(c.set)} · ${esc(x.k)}</span></span><b class="tp">${money(c.v[x.k]?c.v[x.k][0]:0)}</b><span class="gck">${has(x)?'✓':''}</span></button>`}).join(''):'<p class="mu">Your trade list is empty.</p>'}</div><button class="btn alt mbtn" id="gpn" style="margin-top:8px">＋ Another card by name</button><button class="btn mbtn" id="gpd" style="margin-top:8px">Done</button>`);
