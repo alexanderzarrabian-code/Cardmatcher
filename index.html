@@ -296,6 +296,8 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 #helpbtn{position:absolute;left:54px;top:12px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ac);background:transparent;font-size:14px;cursor:pointer;z-index:2;padding:0}
 #frbtn{position:absolute;right:54px;top:12px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ac);background:transparent;font-size:14px;cursor:pointer;z-index:2;padding:0;line-height:1}#frbtn.on{background:var(--ac)}#frbtn .nb{position:absolute;top:-7px;right:-7px;margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}
 .banner{position:sticky;top:0;z-index:15}.banner h1{font-size:22px!important;padding:0 84px}
+.pkq{display:flex;gap:8px;align-items:center}.pkq input{flex:1;min-width:0}.pkq .chip{flex:0 0 auto;min-width:44px;justify-content:center}
+.pscrl{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 2px;margin:4px 0}.pscrl:empty{display:none}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -1174,7 +1176,7 @@ function bPocket(b,i){
 
 async function bPicker(b,i){
   const LS=(b.loose||[]).map((r,n)=>({r,n,c:cardById(r.i)})).filter(x=>x.c).sort((x,y)=>ownVal(y.r)-ownVal(x.r));
-  modal(`<h3>Add a card</h3><button class="chip sm" id="bask" style="margin:0 0 10px">❓ Ask others what goes here</button>${LS.length?`<div class="mu" style="font-weight:700;margin:2px 0 4px">📦 From Unsorted (${LS.length})</div><div class="urow">${LS.map(x=>`<button class="ut" data-ul="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${m0(ownVal(x.r))}</span></button>`).join('')}</div><div class="mu" style="font-weight:700;margin:10px 0 4px">Or add a new card</div>`:''}<div class="cams"><label class="btn" for="bsc">📷 Scan card</label><label class="btn alt" for="bsc2">🖼️ Photo</label></div><input id="bsc" class="pick" type="file" accept="image/*" capture="environment"><input id="bsc2" class="pick" type="file" accept="image/*"><input id="bq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)" style="width:100%"><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="bwish"> Add as wishlist (I don't own it yet)</label><p class="mu" id="bpmsg">Loading cards…</p><div id="bpres"></div><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
+  modal(`<h3>Add a card</h3><button class="chip sm" id="bask" style="margin:0 0 10px">❓ Ask others what goes here</button>${LS.length?`<div class="mu" style="font-weight:700;margin:2px 0 4px">📦 From Unsorted (${LS.length})</div><div class="urow">${LS.map(x=>`<button class="ut" data-ul="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy"><span>${m0(ownVal(x.r))}</span></button>`).join('')}</div><div class="mu" style="font-weight:700;margin:10px 0 4px">Or add a new card</div>`:''}<div class="cams"><label class="btn" for="bsc">📷 Scan card</label><label class="btn alt" for="bsc2">🖼️ Photo</label></div><input id="bsc" class="pick" type="file" accept="image/*" capture="environment"><input id="bsc2" class="pick" type="file" accept="image/*"><div class="pkq"><input id="bq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)"><button class="chip" id="bpfb" aria-label="Filters">⚙</button></div><div id="bpf" class="fbarx" hidden></div><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="bwish"> Add as wishlist (I don't own it yet)</label><p class="mu" id="bpmsg">Loading cards…</p><div id="bpres" class="pscrl"></div><button class="btn alt" id="no" style="margin-top:8px">Cancel</button>`);
   $('#no').onclick=()=>closeModal();
   for(const id of ['#bsc','#bsc2']){const f=$(id);f.onchange=()=>{const file=f.files[0];f.value='';if(file)bScanPocket(b,i,file)}}
   $('#bwish').checked=BD.wish;$('#bwish').onchange=e=>{BD.wish=e.target.checked};
@@ -1182,19 +1184,22 @@ async function bPicker(b,i){
   document.querySelectorAll('#modal [data-ul]').forEach(el=>el.onclick=()=>{const r=b.loose[+el.dataset.ul];b.loose.splice(+el.dataset.ul,1);b.pages[BD.page][i]=r;bSave();closeModal();bRender();toast('Placed in your binder')});
   let pl='en',list=[],t=null,shown=40;
   try{await loadData()}catch(e){$('#bpmsg').textContent=e.message;return}
-  $('#bpmsg').textContent='Type a name to search.';
+  const PF={};pfWire('#bpfb','#bpf',PF);
   const run=(keep)=>{if(!keep)shown=40;
     const toks=$('#bq').value.toLowerCase().replace(/[^a-z0-9é'\/ ]/g,' ').split(/\s+/).filter(Boolean);
-    if(!toks.length){$('#bpres').innerHTML='';$('#bpmsg').textContent='Type a name to search.';return}
     const src=pl==='jp'?DATA.jp:pl==='both'?DATA.cards.concat(DATA.jp):DATA.cards;
-    list=src.filter(c=>toks.every(w=>/\d/.test(w)?(c.number||'').toLowerCase().replace(/^0+(?=\d)/,'').includes(w.replace(/^0+(?=\d)/,'')):c.hay.includes(w)));
+    const base=toks.length?src.filter(c=>toks.every(w=>/\d/.test(w)?(c.number||'').toLowerCase().replace(/^0+(?=\d)/,'').includes(w.replace(/^0+(?=\d)/,'')):c.hay.includes(w))):src;
+    const items=base.map(c=>({c,k:c.vk[0]}));fRender($('#bpf'),PF,items,()=>run());pfCount('#bpfb',PF);
+    const act=fCount(PF)>0;
+    if(!toks.length&&!act){$('#bpres').innerHTML='';$('#bpmsg').textContent='Type a name, or tap ⚙ for filters.';return}
+    list=(act?fApply(items,PF):items).map(x=>x.c);
     list.sort((a,b)=>(a.hay.length-b.hay.length)||((b.d||'').localeCompare(a.d||'')));
     const L=list.slice(0,shown);
     $('#bpmsg').textContent=list.length?`${list.length} matches${list.length>shown?', showing '+shown:''}`:'No cards found.';
     $('#bpres').innerHTML=L.map((c,n)=>`<button class="item" data-n="${n}" style="display:flex;gap:10px;margin-bottom:8px;align-items:center"><img src="${esc(c.img)}" loading="lazy" alt="" style="width:56px;flex:0 0 56px"><div><b style="margin:0">${esc(c.name)}</b><div class="mu">${esc(c.set)}${c.lang==='jp'?'<span class="lang">JP</span>':''} · #${esc(c.number)}</div>${snip(c)}</div></button>`).join('')+(list.length>shown?'<button class="btn" id="bpmore" style="margin:4px 0 8px">Show more</button>':'');
     if($('#bpmore'))$('#bpmore').onclick=()=>{shown+=40;run(true)};
     document.querySelectorAll('#bpres .item').forEach(el=>el.onclick=()=>bChoose(b,i,L[el.dataset.n]))};
-  $('#bq').oninput=()=>{clearTimeout(t);t=setTimeout(run,200)};
+  $('#bq').oninput=()=>{clearTimeout(t);t=setTimeout(run,200)};run();
   document.querySelectorAll('#modal .chip[data-pl]').forEach(c=>c.onclick=async()=>{
     pl=c.dataset.pl;document.querySelectorAll('#modal .chip[data-pl]').forEach(x=>x.classList.toggle('on',x===c));
     if(pl!=='en'&&!DATA.jp.length){$('#bpmsg').textContent='Loading Japanese prices…';try{await loadJP()}catch(e){$('#bpmsg').textContent=e.message;pl='en';document.querySelectorAll('#modal .chip[data-pl]').forEach(x=>x.classList.toggle('on',x.dataset.pl==='en'));return}}
@@ -1423,20 +1428,23 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(n>=0)T.wish.splice(n,1);else T.wish.push({i,k});
   tSave();const on=n<0;b.classList.toggle('on',on);b.textContent=on?'♥':'♡';
   toast(on?'Added to your wishlist':'Removed from wishlist')},true);
+// Card pickers: ⚙ opens the filter panel; the button shows how many filters are on.
+function pfWire(btn,host,PF){const b=$(btn),h=$(host);if(!b||!h)return;b.onclick=()=>{h.hidden=!h.hidden;const d=h.querySelector('details.fbar');if(d)d.open=!h.hidden;b.classList.toggle('on',!h.hidden||fCount(PF)>0)}}
+function pfCount(btn,PF){const b=$(btn);if(!b)return;const h=$(b.id==='bpfb'?'#bpf':'#tpf'),n=fCount(PF);b.textContent=n?'⚙ '+n:'⚙';b.classList.toggle('on',n>0||(h&&!h.hidden));const d=h&&h.querySelector('details.fbar');if(d&&!h.hidden)d.open=true}
 async function tPick(cb,back){
-  modal(`<h3>Add a card</h3><input id="tq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)" style="width:100%"><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><p class="mu" id="tpm">Loading cards…</p><div id="tpf"></div><div id="tpr"></div><button class="btn alt" id="tno" style="margin-top:8px">Cancel</button>`);
+  modal(`<h3>Add a card</h3><div class="pkq"><input id="tq" type="text" placeholder="Pokémon name (add a number like 4/102 if you want)"><button class="chip" id="tpfb" aria-label="Filters">⚙</button></div><div class="row mu" style="align-items:center;flex-wrap:wrap">Show <button class="chip on" data-pl="en">English</button><button class="chip" data-pl="jp">Japanese</button><button class="chip" data-pl="both">Both</button></div><div id="tpf" class="fbarx" hidden></div><p class="mu" id="tpm">Loading cards…</p><div id="tpr" class="pscrl"></div><button class="btn alt" id="tno" style="margin-top:8px">Cancel</button>`);
   $('#tno').onclick=()=>{closeModal();if(back)setTimeout(back,450)};
-  let pl='en',list=[],t=null,shown=40;const PF={};
+  let pl='en',list=[],t=null,shown=40;const PF={};pfWire('#tpfb','#tpf',PF);
   try{await loadData()}catch(e){$('#tpm').textContent=e.message;return}
-  $('#tpm').textContent='Type a name, or use Filters.';
+  $('#tpm').textContent='Type a name, or tap ⚙ for filters.';
   const run=keep=>{if(!keep)shown=40;
     const toks=$('#tq').value.toLowerCase().replace(/[^a-z0-9é'\/ ]/g,' ').split(/\s+/).filter(Boolean);
     const src=pl==='jp'?DATA.jp:pl==='both'?DATA.cards.concat(DATA.jp):DATA.cards;
     const base=toks.length?src.filter(c=>toks.every(w=>/\d/.test(w)?(c.number||'').toLowerCase().replace(/^0+(?=\d)/,'').includes(w.replace(/^0+(?=\d)/,'')):c.hay.includes(w))):src;
     const items=base.map(c=>({c,k:c.vk[0]}));
-    fRender($('#tpf'),PF,items,()=>run());
+    fRender($('#tpf'),PF,items,()=>run());pfCount('#tpfb',PF);
     const act=fCount(PF)>0;
-    if(!toks.length&&!act){$('#tpr').innerHTML='';$('#tpm').textContent='Type a name, or use Filters.';return}
+    if(!toks.length&&!act){$('#tpr').innerHTML='';$('#tpm').textContent='Type a name, or tap ⚙ for filters.';return}
     list=(act?fApply(items,PF):items).map(x=>x.c);
     list.sort((a,b)=>(a.hay.length-b.hay.length)||((b.d||'').localeCompare(a.d||'')));
     const L=list.slice(0,shown);
