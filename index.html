@@ -318,7 +318,7 @@ details.fold.tsub{margin:6px 0;border:1px solid var(--line);border-radius:10px}d
 #binderView .bsm3 .r2{display:flex;align-items:center;gap:6px;margin-top:2px}#binderView .bsm3 .sub{flex:1;min-width:0;font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#binderView .bsm3 .bsr{display:flex;flex-direction:row;gap:5px}#binderView .bsm3 .bsr .chip{padding:4px 9px;font-size:12.5px;min-height:0}
 .linkb{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .tsec{border:2px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px;margin:8px 0}.tsh{display:flex;align-items:center;justify-content:space-between;gap:8px}.topt{margin-top:8px}#tfbar.fbarx details.fbar{margin:6px 0 0}
-#sadv{margin-top:8px}.sghd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 4px 2px}.sgbox{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;padding:0 6px 6px;background:var(--card)}#ssug:empty{display:none}
+#sadv{margin-top:8px}.langrow{display:flex;align-items:center;gap:8px;margin:8px 2px 0}.langrow .chips{padding:0}.stp1{margin:0;display:flex;align-items:center;gap:8px}.sn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--ac);color:var(--bg);font-size:13px;font-weight:800;flex:0 0 24px}.sghd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:8px 4px 2px}.sgbox{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;padding:0 6px 6px;background:var(--card)}#ssug:empty{display:none}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -349,11 +349,12 @@ try{themeApply()}catch(e){}
 <label class="btn alt" for="file2">🖼️ Library</label></div>
 <input id="file2" class="pick" type="file" accept="image/*">
 <div class="seclbl">Or search</div>
-<div class="pkq"><input id="name" type="text" placeholder="Pokémon name (add 4/102)" enterkeyhint="search" autocomplete="off"><button class="chip" id="sgo2" aria-label="Search">🔎</button><button class="chip" id="sadvb" aria-label="Options and filters">⚙</button></div>
+<div class="pkq"><input id="name" type="text" placeholder="Pokémon name (add 4/102)" enterkeyhint="search" autocomplete="off"><button class="chip" id="sgo2" aria-label="Search">🔎</button></div>
 <input id="num" type="hidden"><button id="go" hidden></button>
+<div class="langrow"><span class="mu">Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
 <div id="ssug"></div>
-<div id="sadv" hidden>
-<details class="fold" id="fopt" open><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
+<div id="sadv">
+<details class="fold" id="fopt" open hidden><summary>⚙ Search options <span class="mu">language, price range</span></summary><div class="foldbody"><div class="panel" id="sopts"><div class="prow"><span>Cards</span><div class="chips"><button class="chip on" data-lang="en">English</button><button class="chip" data-lang="jp">Japanese</button><button class="chip" data-lang="both">Both</button></div></div>
 <div class="prow"><span>Price range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="range" type="number" inputmode="decimal" min="1" step="1" value="5"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div></div></div></details>
 <div class="panel" id="browse" style="margin-top:10px"><h4 style="margin:0 0 4px">💲 Browse by price</h4>
 <p class="mu" style="margin:0 0 4px" id="bhint"></p>
@@ -424,6 +425,7 @@ async function setLang(l){
   try{await loadData();if(needJP())await loadJP();status('')}
   catch(e){S.lang=prev;document.querySelectorAll('.chip[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===prev));status(e.message);return e.message}
   if(S.card){S.alts=[];findAlts();draw()}
+  if(typeof sugDraw==='function'&&$('#ssug')&&$('#ssug').innerHTML)sugDraw();
   return ''}
 document.querySelectorAll('.chip[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 const asOf=()=>DATA.updated?new Date(DATA.updated).toLocaleDateString():'unknown';
@@ -626,7 +628,7 @@ $('#name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 $('#sgo2').onclick=()=>{$('#ssug').innerHTML='';$('#go').click()};
 function bLabel(){const n=splitQ()[0],lo=$('#bmin').value,hi=$('#bmax').value;const pr=lo&&hi?' from $'+lo+' to $'+hi:lo?' over $'+lo:hi?' under $'+hi:'';$('#bgo').textContent=(n?'Show '+n+' cards':'Show all cards')+pr;$('#bhint').innerHTML=n?'Uses the name in the search box above. Clear it to browse every card.':'Type a name in the search box above to only see that Pokémon, or leave it blank for every card.'}
 ['#name','#bmin','#bmax'].forEach(x=>$(x).addEventListener('input',bLabel));bLabel();
-$('#sadvb').onclick=()=>{const a=$('#sadv');a.hidden=!a.hidden;$('#sadvb').classList.toggle('on',!a.hidden);bLabel()};
+
 $('#go').onclick=async()=>{
   const [n,nn]=splitQ();
   if(!n&&!nn){status('Enter a name or number.');return}
@@ -1421,15 +1423,21 @@ function tListHtml(){
   ${T.msg?`<p class="mu" id="tmsg" style="color:var(--ac)">${esc(T.msg)}</p>`:''}
   ${T.review.length?`<h3>Needs a quick look (${T.review.length})</h3>${T.review.map(rv=>`<div class="review"><div style="display:flex;gap:10px;align-items:center">${rv.thumb?`<img src="${rv.thumb}" alt="" style="width:64px;border-radius:6px">`:''}<div><b>${esc(rv.label||'Unknown card')}</b><div class="mu">${esc(rv.note||'Tap the right one:')}</div></div></div>${rv.pairs.map((p,n)=>`<button class="item pair" data-act="pair" data-r="${rv.id}" data-p="${n}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b>${p.c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(p.c.set)} · #${esc(p.c.number)}<br>${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-act="manual" data-r="${rv.id}">Search by name</button><button class="btn alt" data-act="skip" data-r="${rv.id}">Skip</button></div></div>`).join('')}`:''}
   <div class="scrl" id="tscr">${T.mine.length?T.mine.map((r,i)=>tRow(r,'mine',i)).join(''):'<p class="mu">Tap ＋ Add to scan or search cards you want to trade or sell.</p>'}</div>`,true,'own')}`;
-  const toolsH=`${T.mine.length?`<p class="mu" style="margin:4px 2px 10px">Your side: <b>${esc(cl.name)}</b> · ${T.mine.length} card${T.mine.length===1?'':'s'} · ${money(a.val)} <button class="chip sm" data-sw2="list" style="margin-left:4px">Edit</button></p>`:`<p class="mu" style="margin:4px 2px 10px">Your side uses your trade list. Add cards in Collection → 🔄 Trade list, or count only their side below.</p>`}<div class="tsec"><div class="tsh"><h4 class="mh" style="margin:0">Trade calculator <span class="mu">${mathSum}</span></h4><button class="chip sm${TOPT.c?' on':''}" data-topt="c" aria-label="Calculator options">⚙</button></div><div class="topt"${TOPT.c?'':' hidden'}><div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap"><span class="mu" style="white-space:nowrap">Count mine at</span><div class="chips" style="padding:0">${[100,90,80,70].map(n=>`<button class="chip${T.pct===n?' on':''}" data-act="pct" data-v="${n}">${n}%</button>`).join('')}</div></div>
-  <label class="mu" style="display:block;margin:6px 0"><input type="checkbox" id="tinc"${T.incl?' checked':''}> count uncertain-price cards${a.skipped?` <span class="warn">(${a.skipped} left out ⚠)</span>`:''}</label></div>
-  <div class="row" style="align-items:center;justify-content:space-between;margin:12px 0 4px"><h4 class="mh" style="margin:0">Their side <span class="mu">(${T.theirs.length} card${T.theirs.length===1?'':'s'}, ${money(b.val)})</span></h4><button class="chip on" data-act="addtheirs">＋ Add by name</button></div>
-  ${T.theirs.length?T.theirs.map((r,i)=>tRow(r,'theirs',i)).join(''):'<p class="mu" style="margin:0">Optional: add what you would get.</p>'}
-  ${T.mine.length&&T.theirs.length?`<p class="btot"><b>${diff>=0?`You're ahead ${money(diff)}`:`You owe ${money(-diff)}`}</b><br><span>your trade value vs their market value</span></p>`:''}</div>
-  ${!T.mine.length?'':`<div class="tsec"><div class="tsh"><h4 class="mh" style="margin:0">Cards worth about ${money(Math.max(0,diff))}</h4><button class="chip sm${TOPT.f?' on':''}" data-topt="f" aria-label="Options and filters">⚙</button></div><div class="topt"${TOPT.f?'':' hidden'}><div class="panel" style="margin-top:0"><div class="prow"><span>Cards</span><div class="chips"><button class="chip${T.lang==='en'?' on':''}" data-act="tlang" data-v="en">English</button><button class="chip${T.lang==='jp'?' on':''}" data-act="tlang" data-v="jp">Japanese</button><button class="chip${T.lang==='both'?' on':''}" data-act="tlang" data-v="both">Both</button></div></div>
-  <div class="prow"><span>Show</span><div class="chips"><button class="chip${T.mode==='about'?' on':''}" data-act="mode" data-v="about">About this value</button><button class="chip${T.mode==='upto'?' on':''}" data-act="mode" data-v="upto">Up to this value</button></div></div>
+  const toolsH=`<div class="tsec"><h4 class="mh stp1"><span class="sn">1</span>Your side</h4>
+  ${T.mine.length?`<div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap;margin:6px 0"><div style="flex:1;min-width:0"><b>${esc(cl.name)}</b><div class="mu">${T.mine.length} card${T.mine.length===1?'':'s'} · ${money(a.val)}</div></div><button class="chip sm" data-sw2="list">Change cards</button></div>
+  <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 0"><span class="mu">Count my cards at</span><div class="chips" style="padding:0">${[100,90,80,70].map(n=>`<button class="chip sm${T.pct===n?' on':''}" data-act="pct" data-v="${n}">${n}%</button>`).join('')}</div></div>
+  ${T.pct!==100?`<p class="mu" style="margin:4px 0 0">= ${money(tv)} trade value</p>`:''}${a.skipped||T.incl?`<label class="mu" style="display:block;margin:6px 0 0"><input type="checkbox" id="tinc"${T.incl?' checked':''}> include cards with an uncertain price${a.skipped?` <span class="warn">(${a.skipped} left out ⚠)</span>`:''}</label>`:''}`
+  :`<p class="mu" style="margin:6px 0">Your side is your trade list, and it's empty. Add cards there first.</p><button class="chip on" data-sw2="list">Go to Trade list</button>`}</div>
+  <div class="tsec"><div class="tsh"><h4 class="mh stp1"><span class="sn">2</span>Their side <span class="mu" style="font-weight:400">(optional)</span></h4><button class="chip sm on" data-act="addtheirs">＋ Add card</button></div>
+  ${T.theirs.length?`<p class="mu" style="margin:4px 0">${T.theirs.length} card${T.theirs.length===1?'':'s'} · ${money(b.val)}</p>`+T.theirs.map((r,i)=>tRow(r,'theirs',i)).join(''):'<p class="mu" style="margin:6px 0 0">Add the cards they are offering you, or skip this step.</p>'}
+  ${T.mine.length&&T.theirs.length?`<p class="btot"><b>${diff>=0?`You're ahead ${money(diff)}`:`You owe ${money(-diff)}`}</b><br><span>your side vs their side</span></p>`:''}</div>
+  ${!T.mine.length?'':`<div class="tsec"><h4 class="mh stp1"><span class="sn">3</span>What else you could get</h4>
+  ${diff>0?`<p class="mu" style="margin:4px 0 6px">Cards worth about <b>${money(diff)}</b>, the value you have left.</p>
+  <div class="chips" style="padding:0;margin:0 0 6px"><button class="chip sm${T.mode==='about'?' on':''}" data-act="mode" data-v="about">Close to ${money(diff)}</button><button class="chip sm${T.mode==='upto'?' on':''}" data-act="mode" data-v="upto">Anything up to ${money(diff)}</button></div>
+  <button class="btn alt" data-topt="f" style="margin:2px 0 0">${TOPT.f?'Hide filters ▴':'Show filters (language, set, rarity) ▾'}</button>
+  <div class="topt"${TOPT.f?'':' hidden'}><div class="panel" style="margin-top:8px"><div class="prow"><span>Cards</span><div class="chips"><button class="chip${T.lang==='en'?' on':''}" data-act="tlang" data-v="en">English</button><button class="chip${T.lang==='jp'?' on':''}" data-act="tlang" data-v="jp">Japanese</button><button class="chip${T.lang==='both'?' on':''}" data-act="tlang" data-v="both">Both</button></div></div>
   ${T.mode==='about'?`<div class="prow"><span>Range ± $</span><div class="stp"><button class="stpb" data-dir="-1" aria-label="Less">−</button><input id="trng" type="number" inputmode="decimal" min="0" step="1" value="${T.range}"><button class="stpb" data-dir="1" aria-label="More">+</button></div></div>`:''}</div>
-  <div id="tfbar" class="fbarx"></div></div><div id="tres"></div></div>`}`;
+  <div id="tfbar" class="fbarx"></div></div>`:''}<div id="tres"></div></div>`}`;
   return T.tab==='calc'?toolsH:listH}
 const TOPT={c:false,f:false};
 function tWishHtml(bw){
@@ -1447,7 +1455,7 @@ async function tRender(load){
   ${T.tab==='wish'?tWishHtml(bw):tListHtml()}`;
   if(T.tab==='calc'){const d=v.querySelector('details[data-fk="calc"]');if(d)d.open=true}
   if($('#tlsel'))$('#tlsel').onchange=e=>{tSetCur(e.target.value);tSave();tRender()};
-  v.querySelectorAll('[data-topt]').forEach(b=>b.onclick=()=>{const k=b.dataset.topt;TOPT[k]=!TOPT[k];const p=b.closest('.tsec').querySelector('.topt');p.hidden=!TOPT[k];b.classList.toggle('on',TOPT[k]);const d=p.querySelector('details.fbar');if(d)d.open=true});
+  v.querySelectorAll('[data-topt]').forEach(b=>b.onclick=()=>{const k=b.dataset.topt;TOPT[k]=!TOPT[k];const p=b.closest('.tsec').querySelector('.topt');p.hidden=!TOPT[k];b.textContent=TOPT[k]?'Hide filters ▴':'Show filters (language, set, rarity) ▾';const d=p.querySelector('details.fbar');if(d)d.open=true});
   v.querySelectorAll('[data-sw2]').forEach(b=>b.onclick=()=>{T.tab='list';showTab('trade')});
   tWire();if(T.tab!=='wish')tResults();subRender(NAV.tab);
   const keep=()=>{tScr();if(_tab===T.tab){const sc=$('#tscr');if(sc)sc.scrollTop=_sc;scrollTo(0,_ws)}};keep();setTimeout(keep,80);FIT=tScr;if(!v._ts){v._ts=1;v.addEventListener('toggle',()=>setTimeout(tScr,30),true)}
