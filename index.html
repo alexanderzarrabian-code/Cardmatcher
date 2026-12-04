@@ -305,7 +305,7 @@ details.pset[open]{display:block;width:100%;flex:1 0 100%;order:5}
 .fy details.match{border:0;background:none}.fy details.match>summary{display:none}.fy details.match>.foldbody{padding:0}
 .ibar button{padding-left:2px;padding-right:2px;white-space:nowrap}
 #frbtn{position:absolute;right:54px;top:12px;width:32px;height:32px;border-radius:50%;border:2px solid var(--ac);background:transparent;font-size:14px;cursor:pointer;z-index:2;padding:0;line-height:1}#frbtn.on{background:var(--ac)}#frbtn .nb{position:absolute;top:-7px;right:-7px;margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}
-.exc{grid-template-columns:repeat(4,1fr)!important}
+.exc{grid-template-columns:repeat(3,1fr)!important}.exc button{flex-direction:row!important;justify-content:center;gap:6px!important;font-size:13px!important;padding:10px 4px!important}.exc button span{font-size:16px!important}
 </style>
 <script>
 var THEMES={gold:{n:'Soft Gold',bg:'#1b2130',bg2:'#161b28',surf:'#262e3f',line:'#3d475c',ac:'#e6c685',sa:'#8ed1c4',mu:'#aab3c5',alt:'#2b3447',altl:'#4b5873',ban1:'#252d3f',ban2:'#1e2535',fg:'#eceef3'},
@@ -753,33 +753,9 @@ function friendPanelInner(c){
 function fillFriendPanel(){const e=$('#frp');if(e&&S.card)e.innerHTML=friendPanelInner(S.card)}
 document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('[data-req]');if(!q)return;const [o,i,k,pr]=q.dataset.req.split('|');offerStart(o,{kind:'request',get:[{i:+i,k,p:+pr||0}],fromModal:true})});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-fgo]');if(!b)return;const [o,l]=b.dataset.fgo.split('|');ftGo(o,l)});
-let MX=[];
-function matchDetail(n){
-  const t=MX[n];if(!t)return;const x=t.x,c=cardById(x.i);if(!c)return;const mk=c.v[x.k]?c.v[x.k][0]:0;
-  if(t.kind==='have'){
-    modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}<br>${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(mk>0?'Near Mint '+money(mk):'no price')}<br><b>@${esc(x.o)}</b> · ${esc(x.ln)} · ${MODE_TXT[x.m]||'Trade or sale'}</p><button class="btn" id="mdoff">🤝 Make an offer</button><button class="btn alt" id="mdview" style="margin-top:8px">View their list</button><a class="btn alt" style="text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${esc(link(c,x.k))}">Open on TCGplayer</a><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
-    $('#mdoff').onclick=()=>offerStart(x.o,{kind:'offer',get:[{i:+x.i,k:x.k,p:+x.p||0}],fromModal:true});
-    $('#mdview').onclick=()=>{closeModal();setTimeout(()=>ftGo(x.o,x.l),350)}
-  }else{
-    modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)}<br>${mk>0?'Near Mint '+money(mk)+'<br>':''}${x.listed?'On your trade list':'In your binder'}<br>Wanted by ${x.o.map(o=>'<b>@'+esc(o)+'</b>').join(', ')}</p>${x.listed?'':'<button class="btn" id="mdlist">List it for trade</button>'}<a class="btn alt" style="text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${esc(link(c,c.vk[0]))}">Open on TCGplayer</a><button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
-    if($('#mdlist'))$('#mdlist').onclick=()=>{closeModal();const k=(FW.by.get(x.i)||[]).map(y=>y.k).find(q=>c.v[q])||c.vk[0];setTimeout(()=>tListDlg({i:x.i,k},c),350)}
-  }
-  $('#no').onclick=()=>closeModal()}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mx]');if(b)matchDetail(+b.dataset.mx)});
-function matchPanel(){
-  const m=matchCalc(),n=m.have.length+m.want.length;
-  if(!n)return `<details class="fold match own"><summary>🎯 Matches <span class="mu">(none yet)</span></summary><div class="foldbody"><p class="mu">When a friend lists a card you ♡, or a friend wants a card you own or have listed, it shows up here.</p></div></details>`;
-  MX=[];
-  const tile=(c,kind,x)=>{const n=MX.push({kind,x});return `<button class="tl hot" data-mx="${n-1}" style="width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:6px 8px"><img src="${esc(c.img)}" alt="" loading="lazy" style="width:38px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.name)}</b>${c.lang==='jp'?'<span class="lang">JP</span>':''}<div class="mu">${esc(c.set)} · #${esc(c.number)}</div></div><span class="mu">›</span></button>`};
-  const haveRows=m.have.map(x=>{const c=cardById(x.i);return c?tile(c,'have',x):''}).join('');
-  const wantRows=m.want.map(e=>{const c=cardById(e.i);return c?tile(c,'want',e):''}).join('');
-  return `<details class="fold match own"><summary>🎯 Matches <span class="mu">(${n})</span>${matchNew()?' <span class="bell">🔔 '+matchNew()+' new</span>':''}</summary><div class="foldbody">${m.have.length?`<h4 class="mh">👥 Friends have cards you want (${m.have.length})</h4>${haveRows}`:''}${m.want.length?`<h4 class="mh">🎁 Friends want cards you have (${m.want.length})</h4>${wantRows}`:''}</div></details>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mlist]');if(!b)return;const i=+b.dataset.mlist,c=cardById(i);if(!c)return;tListDlg({i,k:(FW.by.get(i)||[]).map(x=>x.k).find(k=>c.v[k])||c.vk[0]},c)});
-
-
 // ================= Browse tab =================
 const BR={chip:'binders',scope:'all',q:'',d:{},rid:0};
-const EXC=[['binders','📒','Binders'],['foryou','🎯','For you'],['wish','♡','Wishlists'],['trade','🔄','Trades']];
+const EXC=[['binders','📒','Binders'],['trade','🔄','For trade'],['wish','♡','Wanted']];
 const exChips=()=>`<div class="exc">${EXC.map(([k,ic,l])=>`<button class="${BR.chip===k?'on':''}" data-bc="${k}"><span>${ic}</span>${l}</button>`).join('')}</div>`;
 function exGo(k){BR.chip=k;if(NAV.tab==='browse')brRender();else showTab('browse')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.exc [data-bc]');if(b)exGo(b.dataset.bc)});
@@ -827,29 +803,12 @@ function brTile(c,sub,extra,attr,badge){return `<button class="tl" ${attr} style
 function brOwners(a){return a.slice(0,3).map(o=>'@'+esc(o)).join(', ')+(a.length>3?' +'+(a.length-3):'')}
 async function brRender(){
   const el=$('#browseView'),my=++BR.rid;
-  const ph={cards:'Search a card name',binders:'Search binders or @name',wish:'Search wanted cards',trade:'Search cards for trade'}[BR.chip];
-  el.innerHTML=exChips()+`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:nowrap"${BR.chip==='foryou'?' hidden':''}><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="flex:1;min-width:0"><select id="brscope" aria-label="Who">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<option value="${c[0]}"${BR.scope===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></div><div id="brbody"><p class="mu">Loading…</p></div>`;
+  const ph={cards:'Search a card name',binders:'Search binders or @name',wish:'Search wanted cards',trade:'Search cards for trade'}[BR.chip]||'Search';
+  el.innerHTML=exChips()+`<div class="row" style="gap:8px;margin:8px 0;flex-wrap:nowrap"><input id="brq" type="text" placeholder="${ph}" value="${esc(BR.q)}" style="flex:1;min-width:0"><select id="brscope" aria-label="Who">${[['all','All'],['friends','👥 Friends'],['public','🌐 Public']].map(c=>`<option value="${c[0]}"${BR.scope===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></div><div id="brbody"><p class="mu">Loading…</p></div>`;
   $('#brscope').onchange=e=>{BR.scope=e.target.value;brRender()};
   const body=$('#brbody');
   let tr=null,wn=null,bi=null;
   try{
-    if(BR.chip==='foryou'){
-      if(!ACC.handle){body.innerHTML='<div class="panel"><p style="margin:0 0 10px">Sign in to see trades that work for you: friends who have cards you want, and friends who want yours.</p><button class="btn" id="fystart">Create an account</button><button class="btn alt" id="fylogin" style="margin-top:8px">Sign in</button></div>';$('#fystart').onclick=()=>accDlg(()=>brRender());$('#fylogin').onclick=()=>loginDlg(()=>brRender());return}
-      let pt={owners:[]},pw={wants:[],fr:[]};
-      try{[pt,pw]=await Promise.all([brLoad('trade'),brLoad('wants'),ftLoad(true)])}catch(e){}
-      const frs=new Set(pw.fr||[]),wish=myWishSet(),listed=iListSet();
-      // public (non-friend) matches: they list a card you want, or want a card on your trade list
-      const ph=new Map(),pwm=new Map();
-      for(const o of pt.owners||[])if(o.rel!=='friend'&&!frs.has(o.owner))for(const l of o.lists)for(const x of l.items)if(wish.has(x.i)){if(!ph.has(x.i))ph.set(x.i,[]);ph.get(x.i).push({o:o.owner,k:x.k,p:x.p||0,ln:l.name,rel:o.rel})}
-      for(const x of pw.wants||[]){if(!listed.has(x.i))continue;const o=x.o.filter(h=>!frs.has(h));if(o.length)pwm.set(x.i,{k:x.k,o})}
-      await fvNeed([...FT.items,...FW.items,...[...ph.keys(),...pwm.keys()].map(i=>({i}))]);if(my!==BR.rid)return;
-      const mc=matchCalc(),nf=mc.have.length+mc.want.length;
-      const tl=(i,sub,attr)=>{const c=cardById(i);return c?brTile(c,sub,'',attr,''):''};
-      const H=[...ph.entries()].filter(([i])=>cardById(i)),W=[...pwm.entries()].filter(([i])=>cardById(i));
-      body.innerHTML=`${nf?`<div class="fy">${matchPanel()}</div>`:''}${H.length?`<h4 class="mh">🌐 Others have cards you want (${H.length})</h4>${H.map(([i,a],n)=>tl(i,`${'@'+esc(a[0].o)+(a.length>1?' +'+(a.length-1):'')} · ${esc(a[0].k)}`,`data-fh="${n}"`)).join('')}`:''}${W.length?`<h4 class="mh">🌐 Others want cards on your trade list (${W.length})</h4>${W.map(([i,x],n)=>tl(i,`♡ ${brOwners(x.o)}`,`data-fw="${n}"`)).join('')}`:''}${nf||H.length||W.length?'':'<p class="mu">Nothing yet. Add cards to your ♡ wishlist and your trade list in Collection. When friends or public users have or want them, they show up here.</p>'}`;
-      const d=body.querySelector('details');if(d)d.open=true;
-      body.querySelectorAll('[data-fh]').forEach(b=>b.onclick=()=>{const [i,a]=H[+b.dataset.fh];brCardDlg(cardById(i),a,[],frs)});
-      body.querySelectorAll('[data-fw]').forEach(b=>b.onclick=()=>{const [i,x]=W[+b.dataset.fw];brCardDlg(cardById(i),[],x.o.map(h=>({o:h})),frs)});return}
     if(BR.chip==='binders')bi=await brLoad('binders');
     else if(BR.chip==='trade')tr=await brLoad('trade');
     else if(BR.chip==='wish')wn=await brLoad('wants');
@@ -877,7 +836,9 @@ async function brRender(){
         const n=lists.reduce((t,l)=>t+l.items.length,0),hits=lists.reduce((t,l)=>t+l.items.filter(x=>wish.has(x.i)).length,0);return {...o,lists,n,hits}}).filter(o=>o.n).sort((a,b)=>b.hits-a.hits||b.n-a.n);
       const ival=x=>{const c=cardById(x.i);return x.p>0?x.p:(c&&c.v[x.k]?c.v[x.k][0]:0)};
       owners.forEach(o=>{o.tot=o.lists.reduce((t,l)=>t+l.items.reduce((u,x)=>u+ival(x),0),0);o.lists.forEach(l=>l.items=l.items.map((x,k)=>({...x,_k:k})).sort((a,b)=>wish.has(b.i)-wish.has(a.i)||ival(b)-ival(a)))});
-      body.innerHTML=owners.length?owners.map((o,oi)=>`<details class="fold own"${q||o.hits?' open':''}><summary><span class="trh"><span class="fav">${esc(o.owner[0].toUpperCase())}</span><span style="min-width:0;flex:1"><b>@${esc(o.owner)}</b>${o.rel==='friend'?' 👥':''}<span class="mu" style="display:block;font-size:13px">${o.n} card${o.n===1?'':'s'} · ${money(o.tot)}${o.hits?' · 🎯 '+o.hits+' you want':''}</span></span><span class="fth">${o.lists.flatMap(l=>l.items).slice(0,4).map(x=>{const c=cardById(x.i);return c?`<img src="${esc(c.img)}" alt="" loading="lazy">`:''}).join('')}</span></span></summary><div class="foldbody">${o.lists.map((l,li)=>`<div class="row mu" style="margin:${li?'8px':'0'} 0 6px;justify-content:${o.lists.length>1?'space-between':'flex-end'};align-items:center">${o.lists.length>1?`<b>${esc(l.name)}</b>`:''}${li?'':`<button class="chip sm" data-bp="${esc(o.owner)}">View profile</button>`}</div>${l.items.map((x,xi)=>{const c=cardById(x.i);if(!c)return '';const m=c.v[x.k]?c.v[x.k][0]:0;return brTile(c,`${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}`,'',`data-bt="${oi}|${li}|${xi}"`,wish.has(x.i)?' 🎯':'')}).join('')}`).join('')}</div></details>`).join(''):brEmpty('No trade lists to show yet. Invite a friend to start swapping.');
+      const PM=[];owners.slice().sort((a,b)=>(b.rel==='friend')-(a.rel==='friend')).forEach(o=>o.lists.forEach(l=>l.items.forEach(x=>{if(wish.has(x.i))PM.push({o,x})})));
+      body.innerHTML=(PM.length?`<div class="seclbl" style="margin:4px 2px 8px">🎯 Cards you want (${PM.length})</div>${PM.map((m,n)=>{const c=cardById(m.x.i);if(!c)return '';const v=m.x.p>0?m.x.p:(c.v[m.x.k]?c.v[m.x.k][0]:0);return brTile(c,`@${esc(m.o.owner)}${m.o.rel==='friend'?' 👥':''} · ${esc(m.x.k)} · ${v>0?money(v)+(m.x.p>0?' asking':''):'—'}`,'',`data-pm="${n}"`,'')}).join('')}<div class="seclbl" style="margin:14px 2px 8px">Everyone's trade lists</div>`:'')+(owners.length?owners.map((o,oi)=>`<details class="fold own"${q?' open':''}><summary><span class="trh"><span class="fav">${esc(o.owner[0].toUpperCase())}</span><span style="min-width:0;flex:1"><b>@${esc(o.owner)}</b>${o.rel==='friend'?' 👥':''}<span class="mu" style="display:block;font-size:13px">${o.n} card${o.n===1?'':'s'} · ${money(o.tot)}${o.hits?' · 🎯 '+o.hits+' you want':''}</span></span><span class="fth">${o.lists.flatMap(l=>l.items).slice(0,4).map(x=>{const c=cardById(x.i);return c?`<img src="${esc(c.img)}" alt="" loading="lazy">`:''}).join('')}</span></span></summary><div class="foldbody">${o.lists.map((l,li)=>`<div class="row mu" style="margin:${li?'8px':'0'} 0 6px;justify-content:${o.lists.length>1?'space-between':'flex-end'};align-items:center">${o.lists.length>1?`<b>${esc(l.name)}</b>`:''}${li?'':`<button class="chip sm" data-bp="${esc(o.owner)}">View profile</button>`}</div>${l.items.map((x,xi)=>{const c=cardById(x.i);if(!c)return '';const m=c.v[x.k]?c.v[x.k][0]:0;return brTile(c,`${esc(x.k)} · ${x.p>0?money(x.p)+' asking':(m>0?money(m):'—')}`,'',`data-bt="${oi}|${li}|${xi}"`,wish.has(x.i)?' 🎯':'')}).join('')}`).join('')}</div></details>`).join(''):brEmpty('No trade lists to show yet. Invite a friend to start swapping.'));
+      body.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const m=PM[+b.dataset.pm];fvCardMenu(m.o.owner,m.x.i,m.x.k,m.x.p||0,m.o.rel)});
       body.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>brProfile(b.dataset.bp));
       body.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{const [oi,li,xi]=b.dataset.bt.split('|').map(Number),o=owners[oi],x=o.lists[li].items[xi];fvCardMenu(o.owner,x.i,x.k,x.p||0,o.rel)});return}
     if(BR.chip==='wish'){
@@ -2290,7 +2251,7 @@ if(ACC.handle){api('me').then(m=>fvBadge(m.incoming.length,m.inbox,m.dm,m.sugg,m
 const TOUR=[
  {tab:'binders',sel:'#subsw',alt:'.tab[data-tab="binders"]',t:'📒 Collection',d:'Everything you own or want. Switch between your binders, your trade list and your wishlist at the top. Tap an empty pocket to add a card by name or photo.'},
  {tab:'find',sel:'#subsw',alt:'.tab[data-tab="find"]',t:'💲 Value',d:'Price check: scan or type any card to see its price and cards worth about the same. Trade calc: add up both sides when you are swapping in person.'},
- {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Browse binders, wishlists and trade lists from friends and public users. 🎯 For you shows trades that work for you.'},
+ {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Browse binders, cards for trade and cards people want, from friends and public users. Cards that match your lists are pinned at the top.'},
  {tab:'binders',sel:'#msgbtn',t:'👥 Friends, 💬 Inbox, ⚙️ Settings',d:'👥 is your friends list and requests. 💬 holds your offers, messages and alerts. ⚙️ has colors and your account, and ❓ replays this tour.'}
 ];
 const CH={i:0,from:'',on:false};
