@@ -168,6 +168,12 @@ details.fold>summary::after{content:'▾';color:var(--mu)}
 .bsm .sub{font-size:12.5px;color:var(--mu);margin-top:2px}
 .bnav{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 6px}
 #coach{position:fixed;inset:0;z-index:70}
+#guide{position:fixed;inset:0;z-index:70;pointer-events:none}
+#ghl{position:fixed;border-radius:14px;border:3px solid var(--ac);box-shadow:0 0 0 9999px rgba(0,0,0,.7),0 0 18px var(--ac);pointer-events:none;transition:all .25s ease;animation:gpulse 1.4s ease-in-out infinite}
+@keyframes gpulse{50%{border-color:#fff}}
+#gcard{position:fixed;left:12px;right:12px;max-width:480px;margin:0 auto;background:var(--surf);border:2px solid var(--ac);border-radius:16px;padding:14px;box-shadow:var(--shadow);pointer-events:auto;z-index:71}
+#gcard h3{margin:0 0 6px}#gcard p{margin:0 0 10px}#gcard .crow{display:flex;gap:8px;align-items:center}#gcard .crow .btn{margin:0;padding:9px 12px;width:auto}
+#gcard.gm{top:auto!important;bottom:12px!important;padding:10px 12px}#gcard.gm h3{font-size:15px;margin:0 0 2px}#gcard.gm p{font-size:13px;margin:0 0 6px}
 #coachhl{position:fixed;border-radius:14px;border:2px solid var(--ac);box-shadow:0 0 0 9999px rgba(0,0,0,.74);pointer-events:none;transition:all .25s ease}
 #coachcard{position:fixed;left:12px;right:12px;max-width:480px;margin:0 auto;background:var(--surf);border:2px solid var(--ac);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
 #coachcard h3{margin:0 0 6px}
@@ -1044,6 +1050,7 @@ function showTab(t,fromPop){
   if(t==='notif')notifRender();
   if(t==='msg')msgRender();
   if(t==='browse'||t==='tfind')brRender();
+  try{guideAuto(t)}catch(e){}
   if(t==='find')loadData().then(recentDraw).catch(()=>{});
   if(t==='find'||t==='trade'||t==='calc'||t==='friends'||t==='binders'||t==='tfind')ftLoad()}
 // Collection (binders, trade list, wishlist) and Value (price check, trade calculator) each have a switch at the top.
@@ -2345,12 +2352,63 @@ const TOUR=[
  {tab:'browse',sel:'.tab[data-tab="browse"]',t:'🌐 Explore',d:'Swipe through binders from friends and public users. Like them, or suggest what goes in an empty pocket.'},
  {tab:'binders',sel:'#msgbtn',t:'👥 Friends, 💬 Inbox, ⚙️ Settings',d:'👥 is your friends list and requests. 💬 holds your offers, messages and alerts. ⚙️ has colors and your account, and ❓ replays this tour.'}
 ];
-const CH={i:0,from:'',on:false};
+
+// ================= Guided tours: one per screen, you do the real thing =================
+// A step either waits for something to happen (done) or has a Next button (info).
+const pocketsUsed=()=>BD.binders.reduce((n,b)=>n+b.pages.reduce((m,p)=>m+p.filter(Boolean).length,0),0);
+const modalOpen=()=>{const m=$('#modal');return !!m&&getComputedStyle(m).display!=='none'};
+const GUIDES={
+ binders:{key:'bb_g_binders',steps:[
+  {skip:()=>BD.binders.length>0,sel:'#bnew',t:'Make your first binder',d:'Tap the button to start a binder. Give it any name and pick a page size.',
+   modal:'Type a name, pick a page size, then tap Create.',done:()=>BD.binders.length>0},
+  {sel:'#binderView .pk[data-i]:not(.has):not(.ask)',t:'Add a card',d:'Tap an empty pocket.',
+   modal:'Take a photo of the card, or type its name and tap the right one.',done:g=>pocketsUsed()>g.n0,
+   enter:g=>{g.n0=pocketsUsed()}},
+  {sel:'#binderView .pk.has',t:'Nice, that card is in! 🎉',d:'Tap any card later to move it, put it on your trade list, or remove it. The page value at the top updates as you go.',next:true},
+  {sel:'#subsw [data-sw="wish"]',t:'Your wishlist',d:"Cards you're still hunting go here. The app shows you who has them in 🤝 Trade.",next:true}
+ ]}
+};
+const G={on:false,g:null,i:0,tm:0,ctx:{},el:null};
+function guideFor(t){const k=grp(t)==='c'&&t==='binders'?'binders':'';return k?GUIDES[k]:null}
+function guideStart(g){if(G.on)guideEnd(false);closeModal();Object.assign(G,{on:true,g,i:-1,ctx:{}});
+  let ov=$('#guide');if(!ov){ov=document.createElement('div');ov.id='guide';ov.innerHTML='<div id="ghl"></div><div id="gcard"></div>';document.body.appendChild(ov)}
+  guideStep(0);clearInterval(G.tm);G.tm=setInterval(guideTick,250)}
+function guideStep(i){const st=G.g.steps;
+  while(i<st.length&&st[i].skip&&st[i].skip())i++;
+  if(i>=st.length){guideEnd(true);return}
+  G.i=i;const x=st[i];if(x.enter)x.enter(G.ctx);G.el=null;G.scrolled=false;guideDraw()}
+function guideDraw(){const x=G.g.steps[G.i],card=$('#gcard'),hl=$('#ghl');if(!card)return;
+  const inModal=!!x.modal&&modalOpen(),n=G.g.steps.filter(z=>!(z.skip&&z.skip())).length;
+  const txt=inModal?x.modal:x.d;
+  if(card.dataset.k!==G.i+'|'+inModal){card.dataset.k=G.i+'|'+inModal;
+    card.innerHTML=`<h3>${x.t}</h3><p class="mu">${txt}</p><div class="crow"><button class="linkb" id="gskip" style="font-size:13px;color:var(--mu)">Skip tour</button><span style="flex:1"></span>${x.next?`<button class="btn" id="gnext" style="flex:0 0 96px">${G.i===G.g.steps.length-1?'Done':'Next'}</button>`:'<span class="mu" style="font-size:12px">Your turn 👆</span>'}</div>`;
+    $('#gskip').onclick=()=>guideEnd(true);if($('#gnext'))$('#gnext').onclick=()=>guideStep(G.i+1)}
+  if(inModal){hl.style.display='none';card.classList.add('gm');return}
+  card.classList.remove('gm');
+  const el=document.querySelector(x.sel);G.el=el;
+  if(!el){hl.style.display='none';card.style.top='auto';card.style.bottom='90px';return}
+  if(!G.scrolled){G.scrolled=true;try{if(!el.closest('.tabs')&&!el.closest('.banner')&&!el.closest('#subsw'))el.scrollIntoView({block:'center'})}catch(e){}}
+  const r=el.getBoundingClientRect();
+  Object.assign(hl.style,{display:'block',left:(r.left-6)+'px',top:(r.top-6)+'px',width:(r.width+12)+'px',height:(r.height+12)+'px'});
+  const low=(r.top+r.height/2)>window.innerHeight*0.5;card.style.top=low?'14px':'auto';card.style.bottom=low?'auto':'90px'}
+function guideTick(){if(!G.on)return;const x=G.g.steps[G.i];
+  if(NAV.tab!=='binders'&&G.g===GUIDES.binders&&!modalOpen()){guideEnd(false);return}
+  if(x.done&&x.done(G.ctx)&&!modalOpen()){guideStep(G.i+1);return}
+  guideDraw()}
+function guideEnd(mark){if(!G.g)return;clearInterval(G.tm);const o=$('#guide');if(o)o.remove();if(mark){try{localStorage.setItem(G.g.key,'1');localStorage.setItem('bb_seen','1')}catch(e){}}G.on=false}
+// only the highlighted thing (and any popup it opens) can be tapped during a tour
+document.addEventListener('click',e=>{if(!G.on)return;const t=e.target;
+  if(t.closest&&(t.closest('#gcard')||t.closest('#modal')))return;
+  const x=G.g.steps[G.i];if(!x.next&&G.el&&G.el.contains(t))return;
+  e.preventDefault();e.stopPropagation()},true);
+// starts on its own only for brand-new users; ❓ replays it any time
+function guideAuto(t){const g=guideFor(t);if(!g||G.on||CH.on)return;let done=false;try{done=!!localStorage.getItem(g.key)||!!localStorage.getItem('bb_seen')}catch(e){}if(!done)setTimeout(()=>{if(NAV.tab===t&&!G.on)guideStart(g)},600)}
+const CH={i:0,from:'',on:false,one:null};
 const cSleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function coachShow(i){
   CH.i=i;const st=TOUR[i],last=i===TOUR.length-1;
   let ov=$('#coach');if(!ov){ov=document.createElement('div');ov.id='coach';ov.innerHTML='<div id="coachhl"></div><div id="coachcard"></div>';document.body.appendChild(ov)}
-  if(st.tab&&NAV.tab!==st.tab)showTab(st.tab);
+  if(st.tab&&CH.one==null&&NAV.tab!==st.tab)showTab(st.tab);
   await cSleep(380);if(!CH.on)return;
   const el=document.querySelector(st.sel)||(st.alt&&document.querySelector(st.alt));
   const hl=$('#coachhl'),card=$('#coachcard');
@@ -2358,14 +2416,16 @@ async function coachShow(i){
   if(el){try{if(!el.closest('.tabs')&&!el.closest('.banner'))el.scrollIntoView({block:'center'})}catch(e){}await cSleep(180);r=el.getBoundingClientRect();if(!(r.width>0&&r.height>0))r=null}
   if(r){Object.assign(hl.style,{display:'block',left:(r.left-6)+'px',top:(r.top-6)+'px',width:(r.width+12)+'px',height:(r.height+12)+'px',background:'transparent'})}
   else{Object.assign(hl.style,{display:'block',left:'50%',top:'50%',width:'0px',height:'0px'})}
+  if(CH.one!=null){card.innerHTML=`<h3>${st.t}</h3><p class="mu">${st.d}</p><div class="crow"><span class="cn"></span><button class="btn" id="cnext" style="flex:0 0 96px">Got it</button></div>`;const low=r&&(r.top+r.height/2)>window.innerHeight*0.5;card.style.top=low?'14px':'auto';card.style.bottom=low?'auto':'90px';$('#cnext').onclick=coachEnd;return}
   card.innerHTML=`<h3>${st.t}</h3><p class="mu">${st.d}</p><div class="crow"><span class="cn">${i+1} of ${TOUR.length}</span>${i>0?'<button class="btn alt" id="cback" style="flex:0 0 76px">Back</button>':'<button class="btn alt" id="cskip" style="flex:0 0 76px">Skip</button>'}<button class="btn" id="cnext" style="flex:0 0 96px">${last?'Done':'Next'}</button></div>`;
   const low=r&&(r.top+r.height/2)>window.innerHeight*0.5;
   card.style.top=low?'14px':'auto';card.style.bottom=low?'auto':'90px';
   $('#cnext').onclick=()=>{if(last)coachEnd();else coachShow(i+1)};
   if($('#cback'))$('#cback').onclick=()=>coachShow(i-1);
   if($('#cskip'))$('#cskip').onclick=coachEnd}
-function coachEnd(){CH.on=false;const o=$('#coach');if(o)o.remove();try{localStorage.setItem('bb_seen','1')}catch(e){}if(CH.from&&NAV.tab!==CH.from)showTab(CH.from)}
-function helpDlg(){closeModal();if(CH.on)return;CH.on=true;CH.from=NAV.tab||'binders';coachShow(0)}
+function coachEnd(){CH.on=false;CH.one=null;const o=$('#coach');if(o)o.remove();try{localStorage.setItem('bb_seen','1')}catch(e){}if(CH.from&&NAV.tab!==CH.from)showTab(CH.from)}
+function helpDlg(){closeModal();if(CH.on)return;const g=guideFor(NAV.tab);if(g){guideStart(g);return}
+  const t=NAV.tab,i=TOUR.findIndex(x=>grp(x.tab)===grp(t));CH.on=true;CH.from=t;CH.one=i>=0?i:0;coachShow(CH.one)}
 
 function themeSave(t){try{localStorage.setItem('bb_theme',JSON.stringify(t))}catch(e){}themeApply(t)}
 function themeDlg(){
@@ -2404,5 +2464,5 @@ function openDeepLink(){
 
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 bLoad();showTab('binders',true);bCheckShared();if(ACC.handle)syncShared();
-if(!openDeepLink()){let seen=false;try{seen=!!localStorage.getItem('bb_seen')}catch(e){}if(!seen&&!location.hash&&!BD.binders.some(b=>b.pages.some(p=>p.some(Boolean)))&&!ACC.handle)setTimeout(()=>helpDlg(),700)}
+if(!openDeepLink()&&!location.hash&&NAV.tab==='binders')guideAuto('binders');
 </script></body></html>
