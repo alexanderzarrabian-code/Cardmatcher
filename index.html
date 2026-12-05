@@ -185,6 +185,9 @@ details.fold>summary::after{content:'▾';color:var(--mu)}
 .bfs .bfg{margin:0!important;border:2px solid var(--ac)!important;box-shadow:0 0 14px color-mix(in srgb,var(--ac) 35%,transparent);border-radius:14px;padding:6px}
 #binderView .bsmc .r1{gap:8px}#binderView .bsmc #bvis{font-size:16px;padding:4px 9px}.brx{font-size:13px;font-weight:700;white-space:nowrap;margin-left:auto;min-width:40px;text-align:right}
 #binderView .bgrid.wide.fitd{border-left:2px solid var(--line);border-right:2px solid var(--line);border-radius:12px}
+#binderView .bcomb{display:block;padding:6px 8px 7px;margin:0 0 4px}#binderView .bcomb .bhead{margin:0 0 4px!important}#binderView .bcomb .bhead .chip{flex:0 0 36px;width:36px;height:36px;font-size:16px}#binderView .bcomb .bselw select{font-size:18px;padding:3px 24px 4px;border-bottom-width:2px}
+#binderView .bcomb .r1{display:flex;align-items:center;gap:7px}#binderView .bcomb .big{font-size:22px;font-weight:900;white-space:nowrap}#binderView .bcomb .tamt{font-size:13px;font-weight:800;white-space:nowrap}#binderView .bcomb .tline{width:46px;height:18px;flex:0 0 46px}#binderView .bcomb .chip.sm{padding:3px 8px;min-height:0}
+#binderView #bfill{width:auto;margin:0!important;padding:5px 11px!important;font-size:16px}#binderView .bnav{gap:8px}
 #bsrch.on{border-color:var(--ac);color:var(--ac)}
 #scanfab{flex:0 0 58px;width:58px;height:58px;margin:-24px 2px 0;border-radius:50%;border:3px solid var(--bg);background:var(--ac);color:var(--onac);font-size:24px;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;align-self:flex-start}
 #scanfab:active{transform:scale(.94)}
@@ -1136,8 +1139,8 @@ const m0=x=>money(x).replace(/\.\d\d$/,'');
 async function bRender(load){bPile();await bRender0(load);bNudge();bFit()}
 function bFit(){const v=$('#binderView'),g=v&&v.querySelector('.bgrid.wide');if(!g||v.hidden)return;const b=curB();if(!b)return;
   g.style.width='';g.style.marginLeft='';g.style.marginRight='';
-  const top=g.getBoundingClientRect().top+scrollY,nav=v.querySelector('.bnav'),fill=$('#bfill'),tabs=document.querySelector('.tabs');
-  const below=(nav?nav.offsetHeight+10:0)+(fill?fill.offsetHeight+8:0)+(tabs?tabs.offsetHeight+26:90)+6;
+  const top=g.getBoundingClientRect().top+scrollY,nav=v.querySelector('.bnav'),fill=null,tabs=document.querySelector('.tabs');
+  const below=(nav?nav.offsetHeight+8:0)+(tabs?tabs.offsetHeight+24:90)+10;
   const H=innerHeight-top-below,gap=3,pad=6,full=g.clientWidth;
   if(H<120)return;const ph=(H-pad-(b.rows-1)*gap)/b.rows,W=Math.floor(b.cols*ph*5/7+(b.cols-1)*gap+pad+4);
   if(W<full){g.style.width=W+'px';g.style.marginLeft='auto';g.style.marginRight='auto';g.classList.add('fitd')}else g.classList.remove('fitd')}
@@ -1160,8 +1163,7 @@ async function bRender0(load){
   if(BD.page>=b.pages.length)BD.page=b.pages.length-1;if(BD.page<0)BD.page=0;
   const pg=b.pages[BD.page];
   const pv=pg.reduce((s,r)=>s+ownVal(r),0),tv=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+ownVal(r),0),0),wl=b.pages.reduce((s,p)=>s+p.reduce((t,r)=>t+wishVal(r),0),0),cnt=b.pages.reduce((s,p)=>s+p.filter(r=>r&&!r.w).length,0),wc=b.pages.reduce((s,p)=>s+p.filter(r=>r&&r.w).length,0);
-  v.innerHTML=`${(()=>{const tp=bTrendParts(b),rx=bRxTxt(b),nl=(b.loose||[]).length;return `<div class="bsm bsm3 bsmc"><div class="r1"><button class="chip sm" id="bvis" aria-label="Who can see this binder" title="${esc(visLabel(b.vis||'private'))}">${visLabel(b.vis||'private').split(' ')[0]}</button><span style="flex:1"></span><span class="big">${money(tv)}</span>${tp.amt}<span style="flex:1"></span><button class="chip sm" id="bunsort">📦 ${nl}</button></div><div class="r0">${tp.line}</div></div>`})()}
-  <div class="bhead"><button class="chip" id="bnew" aria-label="New binder">＋</button><div class="bselw"><select id="bsel" aria-label="Binder">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div><button class="chip" id="bmore" aria-label="More">⋯</button></div>
+  v.innerHTML=`${(()=>{const tp=bTrendParts(b),rx=bRxTxt(b),nl=(b.loose||[]).length;return `<div class="bsm bcomb"><div class="bhead"><button class="chip" id="bnew" aria-label="New binder">＋</button><div class="bselw"><select id="bsel" aria-label="Binder">${BD.binders.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div><button class="chip" id="bmore" aria-label="More">⋯</button></div><div class="r1"><button class="chip sm" id="bvis" aria-label="Who can see this binder" title="${esc(visLabel(b.vis||'private'))}">${visLabel(b.vis||'private').split(' ')[0]}</button><span style="flex:1"></span><span class="big">${money(tv)}</span>${tp.amt}${tp.line}<span style="flex:1"></span><button class="chip sm" id="bunsort">📦 ${nl}</button></div></div>`})()}
 
   ${BD.sel?`<p class="mu" style="text-align:center;color:var(--ac);margin:4px 0">${BD.sel.u!==undefined?'Placing a card from Unsorted: tap a pocket.':'Moving a card: tap the pocket to move it to.'} <button class="chip" id="bcancel">Cancel</button></p>`:''}
   <div class="bgrid wide" style="grid-template-columns:repeat(${b.cols},1fr)">${pg.map((r,i)=>{
@@ -1170,8 +1172,8 @@ async function bRender0(load){
     if(!c)return `<button class="pk has" data-i="${i}"><span style="font-size:11px">card not found</span></button>`;
     const val=c.v[r.k]?c.v[r.k][0]:0;
     return `<button class="pk has${r.w?' wish':''}${pkMk(r).cls}${BD.sel&&BD.sel.p===BD.page&&BD.sel.i===i?' sel':''}" data-i="${i}"><img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy">${r.w?'<span class="heart">♡</span>':''}${pkMk(r).html}${isListed(r)?'<span class="lbadge">🏷 Listed</span>':''}${r.q?'<span class="qm">check</span>':''}<span class="pp">${val>0?money(val):'—'}${shaky(c,r.k)?' ⚠':''}</span></button>`}).join('')}</div>
-  <div class="bnav"><span class="bpv">Page ${m0(pv)}</span><button class="chip" id="bprev"${BD.page===0?' disabled':''}>◀</button><b style="white-space:nowrap">Page ${BD.page+1}/${b.pages.length}</b><button class="chip" id="bnext"${BD.page>=b.pages.length-1?' disabled':''}>▶</button><span class="brx">${bRxTxt(b)||''}</span></div>
-  <button class="btn" id="bfill" style="margin-top:6px">📷 Scan a photo to fill this page</button>`;
+  <div class="bnav"><span class="bpv">Page ${m0(pv)}</span><button class="chip" id="bprev"${BD.page===0?' disabled':''}>◀</button><b style="white-space:nowrap">Page ${BD.page+1}/${b.pages.length}</b><button class="chip" id="bnext"${BD.page>=b.pages.length-1?' disabled':''}>▶</button><span class="brx">${bRxTxt(b)||''}</span><button class="chip" id="bfill" aria-label="Scan a photo to fill this page" title="Scan a photo to fill this page">📷</button></div>
+`;
   $('#bsel').onchange=e=>{BD.cur=e.target.value;BD.page=0;BD.sel=null;bSave();bRender()};
   $('#bnew').onclick=bNewDlg;
   $('#bvis').onclick=()=>bVisDlg(b);$('#bunsort').onclick=()=>bUnsorted(b);
