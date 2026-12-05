@@ -188,6 +188,8 @@ details.fold>summary::after{content:'▾';color:var(--mu)}
 #binderView .bcomb{display:block;padding:6px 8px 7px;margin:0 0 4px}#binderView .bcomb .bhead{margin:0 0 4px!important}#binderView .bcomb .bhead .chip{flex:0 0 36px;width:36px;height:36px;font-size:16px}#binderView .bcomb .bselw select{font-size:18px;padding:3px 24px 4px;border-bottom-width:2px}
 #binderView .bcomb .r1{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}#binderView .bcomb .bval{display:flex;align-items:baseline;justify-content:center;gap:6px;min-width:0;overflow:hidden}#binderView .bcomb .big{font-size:clamp(18px,5.6vw,23px);font-weight:900;white-space:nowrap}#binderView .bcomb .tamt{font-size:13px;font-weight:800;white-space:nowrap}#binderView .bcomb .tline{width:46px;height:18px;flex:0 0 46px}#binderView .bcomb .chip.sm{padding:3px 8px;min-height:0}
 #binderView #bfill{width:auto;margin:0!important;padding:5px 11px!important;font-size:16px}#binderView .bnav{gap:8px}
+#binderView.roomy .bcomb{padding:10px 10px 11px}#binderView.roomy .bcomb .bhead .chip{flex:0 0 42px;width:42px;height:42px;font-size:18px}#binderView.roomy .bcomb .bselw select{font-size:21px;padding:5px 26px 7px}#binderView.roomy .bcomb .bhead{margin:0 0 8px!important}#binderView.roomy .bcomb .big{font-size:clamp(20px,6.6vw,27px)}#binderView.roomy .bcomb .chip.sm{padding:5px 10px;font-size:14px}
+#binderView.roomy .bnav .chip{padding:8px 15px}#binderView.roomy .bnav b{font-size:18px}#binderView.roomy .bpv,#binderView.roomy .brx{font-size:15px}#binderView.roomy #bfill{padding:8px 14px!important;font-size:18px}
 #bsrch.on{border-color:var(--ac);color:var(--ac)}
 #scanfab{flex:0 0 58px;width:58px;height:58px;margin:-24px 2px 0;border-radius:50%;border:3px solid var(--bg);background:var(--ac);color:var(--onac);font-size:24px;box-shadow:0 6px 16px rgba(0,0,0,.45);cursor:pointer;padding:0;align-self:flex-start}
 #scanfab:active{transform:scale(.94)}
@@ -1137,13 +1139,23 @@ function bTrend(b,cur){const h=(BD.hist[b.id]||[]);if(h.length<2)return '';
   return `<div class="trend"><svg viewBox="0 0 280 38" preserveAspectRatio="none"><polyline points="${path}" fill="none" stroke="${diff>=0?'#4ade80':'#f87171'}" stroke-width="2.5" stroke-linejoin="round"/></svg><span class="mu">${diff>=0?'▲':'▼'} ${money(Math.abs(diff))}</span></div>`}
 const m0=x=>money(x).replace(/\.\d\d$/,'');
 async function bRender(load){bPile();await bRender0(load);bNudge();bFit()}
-function bFit(){const v=$('#binderView'),g=v&&v.querySelector('.bgrid.wide');if(!g||v.hidden)return;const b=curB();if(!b)return;
-  g.style.width='';g.style.marginLeft='';g.style.marginRight='';
-  const top=g.getBoundingClientRect().top+scrollY,nav=v.querySelector('.bnav'),fill=null,tabs=document.querySelector('.tabs');
-  const below=(nav?nav.offsetHeight+8:0)+(tabs?tabs.offsetHeight+24:90)+10;
-  const H=innerHeight-top-below,gap=3,pad=6,full=g.clientWidth;
-  if(H<120)return;const ph=(H-pad-(b.rows-1)*gap)/b.rows,W=Math.floor(b.cols*ph*5/7+(b.cols-1)*gap+pad+4);
-  if(W<full){g.style.width=W+'px';g.style.marginLeft='auto';g.style.marginRight='auto';g.classList.add('fitd')}else g.classList.remove('fitd')}
+function bFit(){const v=$('#binderView'),g=v&&v.querySelector('.bgrid.wide');if(!g||v.hidden||!v.offsetParent)return;const b=curB();if(!b)return;
+  // reset to the natural edge-to-edge layout
+  v.classList.remove('roomy');Object.assign(g.style,{width:'',marginLeft:'',marginRight:'',marginTop:'',marginBottom:'',rowGap:'',paddingTop:'',paddingBottom:''});g.classList.remove('fitd');
+  const nav=v.querySelector('.bnav'),tabs=document.querySelector('.tabs');
+  const avail=()=>innerHeight-(g.getBoundingClientRect().top+scrollY)-(nav?nav.offsetHeight+8:0)-(tabs?tabs.offsetHeight+24:90)-10;
+  let H=avail();if(H<120)return;
+  const gap=3,pad=6,full=g.offsetWidth,inner=v.clientWidth;
+  const ph=(H-pad-(b.rows-1)*gap)/b.rows,W=Math.floor(b.cols*ph*5/7+(b.cols-1)*gap+pad+4);
+  if(W<full){ // too tall: narrow the page and center it inside the screen
+    g.classList.add('fitd');g.style.width=W+'px';const m=Math.round((inner-W)/2);g.style.marginLeft=m+'px';g.style.marginRight=m+'px';return}
+  // too much room (wide binders): give the rest of the page more breathing space
+  let spare=H-g.offsetHeight;if(spare<24)return;
+  if(spare>70){v.classList.add('roomy');H=avail();spare=H-g.offsetHeight;if(spare<0){v.classList.remove('roomy');H=avail();spare=H-g.offsetHeight}}
+  if(spare<=0)return;
+  const rg=Math.min(12,Math.floor(spare*0.35/Math.max(1,b.rows-1)));g.style.rowGap=(gap+rg)+'px';spare-=rg*(b.rows-1);
+  const pv=Math.min(10,Math.floor(spare*0.3/2));g.style.paddingTop=g.style.paddingBottom=(3+pv)+'px';spare-=pv*2;
+  const mg=Math.max(0,Math.floor(spare/2));g.style.setProperty('margin-top',(4+mg)+'px','important');g.style.setProperty('margin-bottom',(4+mg)+'px','important')}
 addEventListener('resize',()=>{if(NAV.tab==='binders')bFit()});
 function bNudge(){
   const v=$('#binderView');if(!v||ACC.handle||v.querySelector('#bknudge'))return;
