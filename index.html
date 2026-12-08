@@ -1203,16 +1203,40 @@ async function bRender0(load){
   if(ACC.handle)sgLoad().then(ch=>{if(ch&&NAV.tab==='binders'&&!($('#modal')&&$('#modal').style.display==='block')&&!BD.sel)bRender0()})}
 
 // ---- Unsorted pile (owned cards not placed in a pocket yet) ----
+const UREV=[];
+// read 1-9 cards per photo straight into the shared Unsorted pile
+async function bPileScan(b,files){
+  modal(`<h3>Reading your cards…</h3><p class="mu">This takes a few seconds${files.length>1?' per photo':''}.</p>`);
+  let cards=[];
+  try{for(const file of files){const img=await loadImg(file);const r=await claudeRead(img,{page:true,cols:3,rows:3});
+      cards.push(...(Array.isArray(r.cards)?r.cards:[]).filter(c=>!c.empty&&(c.name||c.name_english||c.number)))}
+    if(!cards.length)throw new Error('I could not find any cards in '+(files.length>1?'those photos':'that photo'));
+    await loadData();if(cards.some(c=>/japan|chin|korea|other/i.test(String(c.language||''))))try{await loadJP()}catch(e){}
+  }catch(err){modal(`<h3>Couldn't read the cards</h3><p class="mu">${esc(err.message||err)}</p><button class="btn" id="no">OK</button>`);$('#no').onclick=()=>bUnsorted(b);return}
+  const sn=undoSnap();bPile();let added=0;
+  for(const c of cards){const m=await tMatch(c);if(!m.foreign)m.list=pfNarrow(m.list,c);
+    const label=(c.name_english||c.name||'?')+(c.number?' '+c.number+(c.set_total?'/'+c.set_total:''):'');
+    if(m.list.length===1&&(m.exact||!m.num)&&!m.foreign){const pk=pfPick(m.list[0],c.finish),cc=m.list[0];BD.loose.push({i:cc.i,k:pk.k,a:cc.v[pk.k]?cc.v[pk.k][0]:0});added++}
+    else{let pairs=tPairs(m.list,80);if(!m.foreign&&pairs.length){const f0=pairs[0].c,best=pfPick(f0,c.finish);pairs.sort((x,y)=>(x.c===f0&&x.k===best.k?0:1)-(y.c===f0&&y.k===best.k?0:1))}
+      UREV.push({label,note:!m.list.length?'No match found. Search by name or skip.':m.foreign?"This language isn't on TCGplayer. Pick a similar card:":'Best guess is first. Which one is it?',pairs:pairs.slice(0,8)})}}
+  bSave();bRender();bUnsorted(b);if(added)undoBar(`Added ${added} card${added===1?'':'s'} to Unsorted${UREV.length?` · ${UREV.length} need a look`:''}`,sn)}
 function bUnsorted(b,sort){
   b.loose=b.loose||[];sort=sort||BD.usort||'v';BD.usort=sort;
   const L=b.loose.map((r,n)=>({r,n,c:cardById(r.i)})).filter(x=>x.c);
   L.sort(sort==='n'?(x,y)=>x.c.name.localeCompare(y.c.name):sort==='r'?(x,y)=>y.n-x.n:(x,y)=>ownVal(y.r)-ownVal(x.r));
   modal(`<h3>📦 Unsorted</h3><p class="mu">${L.length} card${L.length===1?'':'s'} · ${money(looseVal(b))} · cards you haven't put in a pocket yet. Every binder shares this pile${b.vis&&b.vis!=='private'?'. Anyone who can see this binder can see these, and use them when suggesting cards for your pockets.':'.'}</p>
-  <div class="row" style="align-items:center;gap:8px;margin-bottom:8px"><button class="btn" id="uadd" style="flex:1">＋ Add cards</button>${L.length>1?`<select id="usort" style="flex:0 0 auto;width:auto">${[['v','By value'],['n','By name'],['r','Newest']].map(([k,t])=>`<option value="${k}"${k===sort?' selected':''}>${t}</option>`).join('')}</select>`:''}</div>
+  ${UREV.length?`<div class="panel" style="margin:0 0 10px"><b>Needs a quick look (${UREV.length})</b>${UREV.map((rv,ri)=>`<div class="review"><b>${esc(rv.label||'Unknown card')}</b><div class="mu">${esc(rv.note)}</div>${rv.pairs.map((p,pn)=>`<button class="item pair" data-up="${ri}|${pn}"><img src="${esc(p.c.img)}" loading="lazy" alt=""><div style="flex:1;min-width:0"><b style="margin:0">${esc(p.c.name)}</b><div class="mu">${esc(p.c.set)} · #${esc(p.c.number)} · ${esc(p.k)}</div></div><div class="tp">${money(p.c.v[p.k][0])}</div></button>`).join('')}<div class="row"><button class="btn alt" data-us="${ri}">Search by name</button><button class="btn alt" data-ux="${ri}">Skip</button></div></div>`).join('')}</div>`:''}
+  <div class="cams c3" style="margin-bottom:6px"><label class="btn" for="upf">📸 Photo</label><label class="btn alt" for="upf2">🖼️ Library</label><button class="btn alt" id="uadd">🔎 Search</button></div><input id="upf" class="pick" type="file" accept="image/*" capture="environment"><input id="upf2" class="pick" type="file" accept="image/*" multiple>
+  <p class="mu" style="font-size:12.5px;margin:0 2px 8px">Photo: 1 to 9 cards at a time, laid flat in rows of 3.</p>
+  <div class="row" style="align-items:center;gap:8px;margin-bottom:8px">${L.length>1?`<select id="usort" style="flex:0 0 auto;width:auto">${[['v','By value'],['n','By name'],['r','Newest']].map(([k,t])=>`<option value="${k}"${k===sort?' selected':''}>${t}</option>`).join('')}</select>`:''}</div>
   ${L.length?`<div class="ugrid">${L.map(x=>`<button class="ut" data-u="${x.n}"><img src="${esc(x.c.img)}" alt="${esc(x.c.name)}" loading="lazy">${isListed(x.r)?'<span class="lbadge">🏷</span>':''}<span>${money(ownVal(x.r))}</span></button>`).join('')}</div>`:'<p class="mu">Nothing here yet. Add cards you\'ve pulled but haven\'t placed, or use ⋯ → "Move this page\'s cards to Unsorted".</p>'}
   <button class="btn alt" id="no" style="margin-top:8px">Close</button>`);
   $('#no').onclick=()=>closeModal();
   if($('#usort'))$('#usort').onchange=e=>bUnsorted(b,e.target.value);
+  for(const id of ['#upf','#upf2']){const f=$(id);f.onchange=()=>{const fs=[...f.files];f.value='';if(fs.length)bPileScan(b,fs)}}
+  document.querySelectorAll('#modal [data-up]').forEach(el=>el.onclick=()=>{const [ri,pn]=el.dataset.up.split('|').map(Number),p=UREV[ri].pairs[pn],sn=undoSnap();bPile();BD.loose.push({i:p.c.i,k:p.k,a:p.c.v[p.k][0]});UREV.splice(ri,1);bSave();bRender();bUnsorted(b);undoBar(p.c.name+' added to Unsorted',sn)});
+  document.querySelectorAll('#modal [data-ux]').forEach(el=>el.onclick=()=>{UREV.splice(+el.dataset.ux,1);bUnsorted(b)});
+  document.querySelectorAll('#modal [data-us]').forEach(el=>el.onclick=()=>{const ri=+el.dataset.us;closeModal();setTimeout(()=>tPick((c,k)=>{bPile();BD.loose.push({i:c.i,k,a:c.v[k]?c.v[k][0]:0});UREV.splice(ri,1);bSave();bRender();setTimeout(()=>bUnsorted(b),400)},()=>bUnsorted(b)),400)});
   $('#uadd').onclick=()=>{closeModal();setTimeout(()=>tPick((c,k)=>{b.loose.push({i:c.i,k,a:c.v[k]?c.v[k][0]:0});bSave();toast('Added to Unsorted');bRender();setTimeout(()=>bUnsorted(b),450)},()=>bUnsorted(b)),400)};
   document.querySelectorAll('#modal [data-u]').forEach(el=>el.onclick=()=>{const n=+el.dataset.u,r=b.loose[n],c=cardById(r.i);
     modal(`<h3>${esc(c.name)}</h3><p class="mu">${esc(c.set)}${c.lang==='jp'?' · JP':''} · #${esc(c.number)} · ${esc(r.k)} · ${money(ownVal(r))}</p><button class="btn" id="uplace">📒 Place in binder</button><button class="btn alt" id="ulist" style="margin-top:8px">${isListed(r)?'🏷 Listed · manage lists':'🔄 List for trade or sale'}</button><button class="btn alt" id="urm" style="margin-top:8px">✕ Remove from Unsorted</button><button class="btn alt" id="no" style="margin-top:8px">Back</button>`);
